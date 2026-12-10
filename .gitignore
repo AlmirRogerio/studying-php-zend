@@ -1,0 +1,51 @@
+# Dependências do Composer
+vendor/
+
+# Configurações locais
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+/logs/
+/data/logs/
+
+# Cache
+/cache/
+/data/cache/
+*.cache
+
+# Sessões
+/sessions/
+
+# Arquivos temporários
+*.tmp
+*.temp
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# IDEs
+.idea/
+.vscode/
+*.iml
+
+# Configurações locais do Zend
+/application/configs/application.local.ini
+
+# PHPUnit
+.phpunit.cache/
+coverage/
+
+# Docker
+docker-compose.override.yml
+
+# Backups
+*.bak
+*.old
+*.orig
+
+# Sistema operacional
+Desktop.ini

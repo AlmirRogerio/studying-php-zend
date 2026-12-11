@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f4f7fb">
+    <title>Water Monitor | Painel residencial</title>
+    <link rel="stylesheet" href="/css/index.css">
+</head>
+<body>
+    <div class="app-shell">
+        <header class="topbar">
+            <a class="brand" href="#" aria-label="Water Monitor, início">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 32 32" fill="none">
+                        <path d="M16 4.5C13.2 9 7.5 14.1 7.5 20a8.5 8.5 0 0 0 17 0c0-5.9-5.7-11-8.5-15.5Z" fill="currentColor"/>
+                        <path d="M11.5 20.5c.4 2.4 2.1 3.8 4.5 4.2" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                </span>
+                <span class="brand-copy">
+                    <strong>water<span>monitor</span></strong>
+                    <small>HOME AUTOMATION</small>
+                </span>
+            </a>
+
+            <div class="connection-status">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span>Painel local</span>
+            </div>
+        </header>
+
+        <main class="dashboard">
+            <section class="page-heading" aria-labelledby="page-title">
+                <div>
+                    <span class="eyebrow">PAINEL RESIDENCIAL</span>
+                    <h1 id="page-title">Monitoramento</h1>
+                    <p>Acompanhe seus reservatórios e dispositivos em um só lugar.</p>
+                </div>
+                <div class="update-pill">
+                    <span class="update-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none">
+                            <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7"/>
+                            <path d="M12 7v5l3.2 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </span>
+                    <span><strong>Dados de exemplo</strong><small>valores demonstrativos</small></span>
+                </div>
+            </section>
+
+            <section class="widgets" aria-label="Dispositivos monitorados">
+                <article class="widget tank-widget" aria-labelledby="tank-title">
+                    <header class="widget-header">
+                        <div class="widget-title-group">
+                            <span class="widget-icon water-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none">
+                                    <path d="M12 3.2C9.8 6.7 5.5 10.6 5.5 15a6.5 6.5 0 0 0 13 0c0-4.4-4.3-8.3-6.5-11.8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                                    <path d="M9.2 15.5c.2 1.4 1.1 2.3 2.6 2.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                                </svg>
+                            </span>
+                            <div>
+                                <h2 id="tank-title">Caixa d'água</h2>
+                                <p>Reservatório principal</p>
+                            </div>
+                        </div>
+                        <span class="state-badge"><span class="status-dot" aria-hidden="true"></span> Monitorando</span>
+                    </header>
+
+                    <div class="tank-content">
+                        <div class="tank-illustration-wrap">
+                            <div class="tank-visual" role="img" aria-label="Ilustração do reservatório com nível de água de 75 por cento">
+                                <div class="tank-lid"></div>
+                                <div class="tank-body">
+                                    <div class="tank-water" id="tank-water" style="height: 75%">
+                                        <div class="water-surface"></div>
+                                        <span id="tank-percentage">75%</span>
+                                    </div>
+                                    <div class="tank-shine"></div>
+                                </div>
+                                <div class="tank-base"></div>
+                                <div class="tank-shadow"></div>
+                            </div>
+                            <span class="tank-caption">RESERVATÓRIO 01</span>
+                        </div>
+
+                        <div class="tank-details">
+                            <div class="level-summary">
+                                <div class="level-number"><strong id="level-value">75</strong><span>%</span></div>
+                                <div class="level-description">
+                                    <strong>Nível atual</strong>
+                                    <span id="level-condition">Dentro da faixa ideal</span>
+                                </div>
+                            </div>
+
+                            <div class="volume-block">
+                                <div class="volume-heading">
+                                    <span>Volume disponível</span>
+                                    <strong><span id="tank-volume">750</span> <small>litros</small></strong>
+                                </div>
+                                <div class="progress-track" role="progressbar" aria-label="Nível da caixa d'água" aria-valuemin="0" aria-valuemax="100" aria-valuenow="75" id="tank-progressbar">
+                                    <div class="progress-fill" id="tank-progress" style="width: 75%"></div>
+                                </div>
+                                <div class="progress-labels"><span>0 L</span><span>1.000 L</span></div>
+                            </div>
+
+                            <div class="tank-stats">
+                                <div class="tank-stat">
+                                    <span>Capacidade total</span>
+                                    <strong>1.000 L</strong>
+                                </div>
+                                <div class="tank-stat">
+                                    <span>Espaço disponível</span>
+                                    <strong id="tank-free">250 L</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <footer class="widget-footer tank-footer">
+                        <div class="footer-status"><span class="status-dot" aria-hidden="true"></span><span id="tank-status-text">Abastecimento em nível adequado</span></div>
+                        <span class="footer-meta">Sensor ultrassônico</span>
+                    </footer>
+                </article>
+
+                <article class="widget pump-widget" aria-labelledby="pump-title">
+                    <header class="widget-header">
+                        <div class="widget-title-group">
+                            <span class="widget-icon pump-title-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none">
+                                    <path d="M5 8.5h9.5a3.5 3.5 0 0 1 0 7H13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                                    <path d="M5 5.5v12M2.8 5.5h4.4M2.8 17.5h4.4M13 12h5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                                    <path d="m16.5 9 3 3-3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </span>
+                            <div>
+                                <h2 id="pump-title">Bomba d'água</h2>
+                                <p>Acionamento principal</p>
+                            </div>
+                        </div>
+                        <span class="state-badge pump-badge" id="pump-badge"><span class="status-dot" aria-hidden="true"></span><span id="pump-badge-text">Ativa</span></span>
+                    </header>
+
+                    <div class="pump-content">
+                        <div class="pump-visual" id="pump-status" aria-hidden="true">
+                            <div class="pump-orbit pump-orbit-one"></div>
+                            <div class="pump-orbit pump-orbit-two"></div>
+                            <div class="pump-icon-circle">
+                                <svg viewBox="0 0 48 48" fill="none">
+                                    <path d="M24 8v16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                                    <path d="M14.2 13.8a14 14 0 1 0 19.6 0" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <div class="pump-state-copy" aria-live="polite">
+                            <span class="micro-label">ESTADO ATUAL</span>
+                            <h3 id="pump-text">Ligada</h3>
+                            <p id="pump-description">A bomba está em funcionamento.</p>
+                        </div>
+
+                        <button class="pump-toggle" id="pump-toggle" type="button" aria-pressed="true">
+                            <span class="toggle-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none">
+                                    <path d="M12 3v9" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                                    <path d="M7 5.8a8 8 0 1 0 10 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                                </svg>
+                            </span>
+                            <span id="pump-toggle-label">Desligar bomba</span>
+                            <svg class="button-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M5 12h14m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button>
+
+                        <p class="control-hint">
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M12 3 19 6v5.2c0 4.5-2.9 7.7-7 9.8-4.1-2.1-7-5.3-7-9.8V6l7-3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                                <path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            Controle manual do dispositivo
+                        </p>
+                    </div>
+
+                    <footer class="widget-footer pump-footer">
+                        <div class="device-detail"><span class="micro-label">DISPOSITIVO</span><strong>Bomba principal</strong></div>
+                        <span class="device-type">Relé inteligente</span>
+                    </footer>
+                </article>
+            </section>
+
+            <footer class="page-footer">
+                <span>WATER MONITOR</span>
+                <span>MONITORAMENTO RESIDENCIAL</span>
+            </footer>
+        </main>
+    </div>
+
+    <script>
+        // Valores demonstrativos. Substitua-os pelos dados recebidos do sensor/API.
+        const initialTankLevel = 75;
+        const tankCapacity = 1000;
+
+        const tankWater = document.querySelector("#tank-water");
+        const tankPercentage = document.querySelector("#tank-percentage");
+        const levelValue = document.querySelector("#level-value");
+        const tankVolume = document.querySelector("#tank-volume");
+        const tankFree = document.querySelector("#tank-free");
+        const tankProgress = document.querySelector("#tank-progress");
+        const tankProgressbar = document.querySelector("#tank-progressbar");
+        const levelCondition = document.querySelector("#level-condition");
+        const tankStatusText = document.querySelector("#tank-status-text");
+        const tankFooter = document.querySelector(".tank-footer");
+
+        function updateTankLevel(level) {
+            const safeLevel = Math.max(0, Math.min(100, Number(level) || 0));
+            const availableVolume = Math.round(tankCapacity * safeLevel / 100);
+            const freeVolume = tankCapacity - availableVolume;
+
+            tankWater.style.height = `${safeLevel}%`;
+            tankPercentage.textContent = `${safeLevel}%`;
+            levelValue.textContent = safeLevel;
+            tankVolume.textContent = availableVolume.toLocaleString("pt-BR");
+            tankFree.textContent = `${freeVolume.toLocaleString("pt-BR")} L`;
+            tankProgress.style.width = `${safeLevel}%`;
+            tankProgressbar.setAttribute("aria-valuenow", safeLevel);
+
+            const condition = safeLevel < 20
+                ? { title: "Nível baixo", message: "Atenção: reservatório com pouco volume.", state: "is-warning" }
+                : safeLevel < 40
+                    ? { title: "Nível em atenção", message: "Considere acompanhar o abastecimento.", state: "is-warning" }
+                    : { title: "Dentro da faixa ideal", message: "Abastecimento em nível adequado", state: "" };
+
+            levelCondition.textContent = condition.title;
+            tankStatusText.textContent = condition.message;
+            tankFooter.classList.toggle("is-warning", condition.state === "is-warning");
+        }
+
+        updateTankLevel(initialTankLevel);
+
+        const pumpToggle = document.querySelector("#pump-toggle");
+        const pumpWidget = document.querySelector(".pump-widget");
+        const pumpStatus = document.querySelector("#pump-status");
+        const pumpText = document.querySelector("#pump-text");
+        const pumpDescription = document.querySelector("#pump-description");
+        const pumpToggleLabel = document.querySelector("#pump-toggle-label");
+        const pumpBadge = document.querySelector("#pump-badge");
+        const pumpBadgeText = document.querySelector("#pump-badge-text");
+
+        let pumpOn = true;
+
+        function updatePumpState(isOn) {
+            pumpOn = isOn;
+            pumpToggle.setAttribute("aria-pressed", String(pumpOn));
+            pumpToggle.setAttribute("aria-label", pumpOn ? "Desligar bomba" : "Ligar bomba");
+            pumpWidget.classList.toggle("is-off", !pumpOn);
+            pumpStatus.classList.toggle("is-off", !pumpOn);
+            pumpBadge.classList.toggle("is-off", !pumpOn);
+
+            pumpText.textContent = pumpOn ? "Ligada" : "Desligada";
+            pumpDescription.textContent = pumpOn
+                ? "A bomba está em funcionamento."
+                : "A bomba está desligada no momento.";
+            pumpToggleLabel.textContent = pumpOn ? "Desligar bomba" : "Ligar bomba";
+            pumpBadgeText.textContent = pumpOn ? "Ativa" : "Inativa";
+        }
+
+        pumpToggle.addEventListener("click", () => updatePumpState(!pumpOn));
+    </script>
+</body>
+</html>

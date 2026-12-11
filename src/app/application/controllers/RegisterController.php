@@ -14,7 +14,7 @@ class RegisterController extends Zend_Controller_Action
 
             $userModel = new Application_Model_User();
             $userModel->create($username, $password, $email);
-            $this->_redirect("/login");
+            $this->redirect("/login");
         }
     }
 

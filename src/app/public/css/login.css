@@ -31,7 +31,7 @@ body {
 }
 
 .login-container p {
-    margin: 0 0 25px;
+    margin: 0 0 0px;
     color: #777;
     text-align: center;
     font-size: 14px;
@@ -52,6 +52,10 @@ body {
     color: #444;
     font-size: 14px;
     font-weight: 600;
+}
+
+.form-group:nth-child(1) {
+    margin-top: 14px;
 }
 
 .form-group input {
@@ -96,4 +100,29 @@ body {
 
 .login-container a:hover {
     text-decoration: underline;
+}
+
+.dialog-box{
+    border: 1px solid;
+    text-align: center;
+    border-radius: 10px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 14px;
+}
+
+.dialog-box p {
+    margin: 0px;
+}
+
+.error, .error p{
+    color: #DC3545;
+    border-color: #DC3545;
+}
+
+.success, .success p {
+    color: #2E8B57;
+    border-color: #2E8B57;
 }

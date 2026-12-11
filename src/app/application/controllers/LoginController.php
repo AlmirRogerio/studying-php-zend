@@ -11,8 +11,14 @@ class LoginController extends Zend_Controller_Action
             $password = $this->getRequest()->getPost('password');
 
             $userModel = new Application_Model_User();
-            $userModel->authenticateUser($email, $password);
+            
+            if(!$userModel->authenticateUser($email, $password)) {
+                $this->view->dialogBox = true;
+                $this->view->dialogBoxType = 'error';
+                $this->view->dialogBoxMsg = 'Usuário ou senha incorretos!';
+            }
         }
+
     }
 
 }

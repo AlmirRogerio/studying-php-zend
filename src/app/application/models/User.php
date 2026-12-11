@@ -62,14 +62,18 @@ class Application_Model_User
 
         $user = $stmt->fetch();
         
-        if (password_verify($password, $user["password"])) {
-            $token = bin2hex(random_bytes(50));
-            $stmt = $this->db->prepare("UPDATE user SET token=:token WHERE id=:id");
-            $stmt->bindParam(":token", $token);
-            $stmt->bindParam(":id", $user["id"]);
-            $stmt->execute();
-            setcookie("token", $token);
+        if (!password_verify($password, $user["password"])) {
+            return false;
         }
+
+        $token = bin2hex(random_bytes(50));
+        $stmt = $this->db->prepare("UPDATE user SET token=:token WHERE id=:id");
+        $stmt->bindParam(":token", $token);
+        $stmt->bindParam(":id", $user["id"]);
+        $stmt->execute();
+        setcookie("token", $token);
+
+        return true;
     }
 
 }

@@ -11,6 +11,12 @@
         <h2>Bem-vindo!</h2>
         <p>Faça login no sistema!</p>
 
+        <?php if($this->dialogBox): ?>
+            <div class="dialog-box <?= $this->dialogBoxType ?>">
+                <p><?= $this->dialogBoxMsg ?></p>
+            </div>
+        <?php endif; ?>
+
         <form id="login-form" action="" method="POST">
             <div class="form-group">
                 <label for="email">Email</label>

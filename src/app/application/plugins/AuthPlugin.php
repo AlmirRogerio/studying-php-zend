@@ -8,7 +8,8 @@ class Application_Plugin_AuthPlugin extends Zend_Controller_Plugin_Abstract
 
         $publicControllers = [
             'login',
-            'register'
+            'register',
+            'error'
         ];
 
         if (in_array($controller, $publicControllers)) {

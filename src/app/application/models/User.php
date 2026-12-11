@@ -31,7 +31,7 @@ class Application_Model_User
         return $user;
     }
 
-    public function get_user_by_email(string $email){
+    public function getUserByEmail(string $email){
         $stmt = $this->db->prepare("SELECT * FROM user WHERE email = :email");
         $stmt->bindParam(":email", $email);
         $stmt->execute();
@@ -44,15 +44,32 @@ class Application_Model_User
     }
 
     public function create(string $username, string $password, string $email) {
-        if ($this->get_user_by_email($email)){
+        if ($this->getUserByEmail($email)){
             return;
         }
 
         $stmt = $this->db->prepare("INSERT INTO user (username, email, password) VALUES (:username, :email, :password)");
         $stmt->bindParam(":username", $username);
         $stmt->bindParam(":email", $email);
-        $stmt->bindParam(":password", $password);
+        $stmt->bindParam(":password", password_hash($password, PASSWORD_DEFAULT));
         $stmt->execute();
+    }
+
+    public function authenticateUser(string $email, string $password) {
+        $stmt = $this->db->prepare("SELECT id, email, password FROM user WHERE email = :email");
+        $stmt->bindParam(":email", $email);
+        $stmt->execute();
+
+        $user = $stmt->fetch();
+        
+        if (password_verify($password, $user["password"])) {
+            $token = bin2hex(random_bytes(50));
+            $stmt = $this->db->prepare("UPDATE user SET token=:token WHERE id=:id");
+            $stmt->bindParam(":token", $token);
+            $stmt->bindParam(":id", $user["id"]);
+            $stmt->execute();
+            setcookie("token", $token);
+        }
     }
 
 }

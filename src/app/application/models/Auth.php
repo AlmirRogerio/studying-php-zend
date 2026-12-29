@@ -9,20 +9,23 @@ class Application_Model_Auth
         $this->db = Zend_Registry::get("db");
     }
 
-    public function isAuthenticated()
+    public function getCurrentUser()
     {
-        if (!isset($_COOKIE['token'])){
+        if (empty($_COOKIE['token'])) {
             return false;
         }
 
-        $stmt = $this->db->prepare("SELECT id FROM user WHERE token = :token");
+        $stmt = $this->db->prepare("SELECT id, username, email, token FROM user WHERE token = :token LIMIT 1");
         $stmt->bindParam(":token", $_COOKIE['token']);
         $stmt->execute();
 
-        if($stmt->rowCount() == 0){
-            return false;
-        }
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        return true;
+        return $user ?: false;
+    }
+
+    public function isAuthenticated()
+    {
+        return $this->getCurrentUser() !== false;
     }
 }

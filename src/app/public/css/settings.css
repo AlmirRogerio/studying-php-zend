@@ -111,6 +111,16 @@ button, a, input { font: inherit; }
     color: #a87832; background: #fff9ef; font-size: 10px; font-weight: 650;
 }
 .integration-status span { width: 6px; height: 6px; border-radius: 50%; background: #d69b43; }
+.integration-status.status-configured { color: #2b7d62; border-color: #d5ece3; background: #f1fbf7; }
+.integration-status.status-configured span { background: #25ad7b; }
+
+.flash-list { display: flex; flex-direction: column; gap: 10px; margin: -8px 0 22px; }
+.flash-message {
+    padding: 13px 16px; border: 1px solid transparent; border-radius: 12px;
+    font-size: 12px; line-height: 1.55;
+}
+.flash-success { color: #256b54; border-color: #cfe9df; background: #effaf5; }
+.flash-error { color: #984747; border-color: #f1d4d4; background: #fff4f4; }
 .integration-description { padding: 18px 24px 0; }
 .integration-description p { max-width: 680px; margin: 0; color: #718294; font-size: 12px; line-height: 1.65; }
 

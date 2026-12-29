@@ -40,6 +40,17 @@
                 </div>
             </section>
 
+            <?php if (!empty($this->flashMessages)): ?>
+                <div class="flash-list" role="status">
+                    <?php foreach ($this->flashMessages as $message): ?>
+                        <?php $type = isset($message['type']) && $message['type'] === 'success' ? 'success' : 'error'; ?>
+                        <div class="flash-message flash-<?= $type ?>">
+                            <?= $this->escape(isset($message['text']) ? $message['text'] : '') ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+
             <div class="settings-layout">
                 <aside class="settings-sidebar" aria-label="Seções de configurações">
                     <span class="sidebar-heading">GERENCIAMENTO</span>
@@ -75,9 +86,9 @@
                                     <p>Plataforma de dispositivos inteligentes</p>
                                 </div>
                             </div>
-                            <span class="integration-status status-pending">
+                            <span class="integration-status <?= $this->hasCredentials ? 'status-configured' : 'status-pending' ?>">
                                 <span></span>
-                                Não configurada
+                                <?= $this->hasCredentials ? 'Configurada' : 'Não configurada' ?>
                             </span>
                         </header>
 
@@ -85,13 +96,14 @@
                             <p>Informe as credenciais do seu projeto na plataforma Tuya IoT para permitir que o Water Monitor se comunique com seus dispositivos.</p>
                         </div>
 
-                        <form class="credentials-form" action="/configuracoes/salvar" method="post">
+                        <form class="credentials-form" action="/settings/save" method="post">
                             <div class="field">
                                 <label for="tuya-access-id">TUYA_ACCESS_ID</label>
                                 <input
                                     type="text"
                                     id="tuya-access-id"
                                     name="TUYA_ACCESS_ID"
+                                    value="<?= $this->escape($this->accessId) ?>"
                                     placeholder="Informe seu Access ID"
                                     autocomplete="off"
                                     spellcheck="false"
@@ -107,9 +119,9 @@
                                         type="password"
                                         id="tuya-access-secret"
                                         name="TUYA_ACCESS_SECRET"
-                                        placeholder="Informe seu Access Secret"
+                                        placeholder="<?= $this->hasCredentials ? 'Access Secret salvo — deixe em branco para manter' : 'Informe seu Access Secret' ?>"
                                         autocomplete="new-password"
-                                        required
+                                        <?= $this->hasCredentials ? '' : 'required' ?>
                                     >
                                     <button class="reveal-secret" type="button" aria-label="Mostrar Access Secret" aria-pressed="false">
                                         <svg class="eye-open" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -121,7 +133,11 @@
                                         </svg>
                                     </button>
                                 </div>
-                                <small>Chave secreta do projeto. Ela não deve ser compartilhada.</small>
+                                <small>
+                                    <?= $this->hasCredentials
+                                        ? 'Já existe um Access Secret salvo. Preencha apenas se quiser substituí-lo.'
+                                        : 'Chave secreta do projeto. Ela não deve ser compartilhada.' ?>
+                                </small>
                             </div>
 
                             <div class="security-note">
@@ -129,7 +145,7 @@
                                     <path d="M12 3 19 6v5.2c0 4.5-2.9 7.7-7 9.8-4.1-2.1-7-5.3-7-9.8V6l7-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
                                     <path d="M12 8v4m0 3h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
                                 </svg>
-                                <p>As credenciais devem ser armazenadas com proteção no servidor. Nunca as coloque no código JavaScript ou em repositórios públicos.</p>
+                                <p>As credenciais ficam armazenadas apenas no servidor e são usadas para autenticar na API da Tuya. Ao salvar, o sistema valida a conexão com a plataforma.</p>
                             </div>
 
                             <div class="form-actions">

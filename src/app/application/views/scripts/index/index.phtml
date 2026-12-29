@@ -4,13 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f4f7fb">
-    <title>Water Monitor | Painel residencial</title>
+    <title>Water Monitor | Meus dispositivos</title>
     <link rel="stylesheet" href="/css/index.css">
 </head>
 <body>
     <div class="app-shell">
         <header class="topbar">
-            <a class="brand" href="#" aria-label="Water Monitor, início">
+            <a class="brand" href="/" aria-label="Water Monitor, início">
                 <span class="brand-mark" aria-hidden="true">
                     <svg viewBox="0 0 32 32" fill="none">
                         <path d="M16 4.5C13.2 9 7.5 14.1 7.5 20a8.5 8.5 0 0 0 17 0c0-5.9-5.7-11-8.5-15.5Z" fill="currentColor"/>
@@ -24,9 +24,9 @@
             </a>
 
             <div class="topbar-actions">
-                <div class="connection-status">
+                <div class="connection-status" id="connection-status">
                     <span class="status-dot" aria-hidden="true"></span>
-                    <span>Painel local</span>
+                    <span id="connection-label">Conectando à Tuya</span>
                 </div>
 
                 <a class="settings-link" href="/settings" aria-label="Abrir configurações" title="Configurações">
@@ -43,236 +43,679 @@
             <section class="page-heading" aria-labelledby="page-title">
                 <div>
                     <span class="eyebrow">PAINEL RESIDENCIAL</span>
-                    <h1 id="page-title">Monitoramento</h1>
-                    <p>Acompanhe seus reservatórios e dispositivos em um só lugar.</p>
+                    <h1 id="page-title">Meus dispositivos</h1>
+                    <p>Acompanhe e controle os dispositivos conectados à sua conta Tuya.</p>
                 </div>
-                <div class="update-pill">
-                    <span class="update-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none">
-                            <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7"/>
-                            <path d="M12 7v5l3.2 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                <div class="heading-actions">
+                    <div class="update-pill">
+                        <span class="update-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none">
+                                <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7"/>
+                                <path d="M12 7v5l3.2 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </span>
+                        <span><strong id="update-title">Sincronizando...</strong><small id="update-detail">buscando dispositivos</small></span>
+                    </div>
+                    <button type="button" class="refresh-button" id="refresh-button" title="Atualizar dispositivos">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M20 11a8 8 0 1 0-2.3 6.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                            <path d="M20 4.5V11h-6.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
-                    </span>
-                    <span><strong>Dados de exemplo</strong><small>valores demonstrativos</small></span>
+                        <span>Atualizar</span>
+                    </button>
                 </div>
             </section>
 
-            <section class="widgets" aria-label="Dispositivos monitorados">
-                <article class="widget tank-widget" aria-labelledby="tank-title">
-                    <header class="widget-header">
-                        <div class="widget-title-group">
-                            <span class="widget-icon water-icon" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" fill="none">
-                                    <path d="M12 3.2C9.8 6.7 5.5 10.6 5.5 15a6.5 6.5 0 0 0 13 0c0-4.4-4.3-8.3-6.5-11.8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-                                    <path d="M9.2 15.5c.2 1.4 1.1 2.3 2.6 2.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-                                </svg>
-                            </span>
-                            <div>
-                                <h2 id="tank-title">Caixa d'água</h2>
-                                <p>Reservatório principal</p>
-                            </div>
-                        </div>
-                        <span class="state-badge"><span class="status-dot" aria-hidden="true"></span> Monitorando</span>
-                    </header>
+            <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-                    <div class="tank-content">
-                        <div class="tank-illustration-wrap">
-                            <div class="tank-visual" role="img" aria-label="Ilustração do reservatório com nível de água de 75 por cento">
-                                <div class="tank-lid"></div>
-                                <div class="tank-body">
-                                    <div class="tank-water" id="tank-water" style="height: 75%">
-                                        <div class="water-surface"></div>
-                                        <span id="tank-percentage">75%</span>
-                                    </div>
-                                    <div class="tank-shine"></div>
-                                </div>
-                                <div class="tank-base"></div>
-                                <div class="tank-shadow"></div>
-                            </div>
-                            <span class="tank-caption">RESERVATÓRIO 01</span>
-                        </div>
-
-                        <div class="tank-details">
-                            <div class="level-summary">
-                                <div class="level-number"><strong id="level-value">75</strong><span>%</span></div>
-                                <div class="level-description">
-                                    <strong>Nível atual</strong>
-                                    <span id="level-condition">Dentro da faixa ideal</span>
-                                </div>
-                            </div>
-
-                            <div class="volume-block">
-                                <div class="volume-heading">
-                                    <span>Volume disponível</span>
-                                    <strong><span id="tank-volume">750</span> <small>litros</small></strong>
-                                </div>
-                                <div class="progress-track" role="progressbar" aria-label="Nível da caixa d'água" aria-valuemin="0" aria-valuemax="100" aria-valuenow="75" id="tank-progressbar">
-                                    <div class="progress-fill" id="tank-progress" style="width: 75%"></div>
-                                </div>
-                                <div class="progress-labels"><span>0 L</span><span>1.000 L</span></div>
-                            </div>
-
-                            <div class="tank-stats">
-                                <div class="tank-stat">
-                                    <span>Capacidade total</span>
-                                    <strong>1.000 L</strong>
-                                </div>
-                                <div class="tank-stat">
-                                    <span>Espaço disponível</span>
-                                    <strong id="tank-free">250 L</strong>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <footer class="widget-footer tank-footer">
-                        <div class="footer-status"><span class="status-dot" aria-hidden="true"></span><span id="tank-status-text">Abastecimento em nível adequado</span></div>
-                        <span class="footer-meta">Sensor ultrassônico</span>
-                    </footer>
-                </article>
-
-                <article class="widget pump-widget" aria-labelledby="pump-title">
-                    <header class="widget-header">
-                        <div class="widget-title-group">
-                            <span class="widget-icon pump-title-icon" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" fill="none">
-                                    <path d="M5 8.5h9.5a3.5 3.5 0 0 1 0 7H13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-                                    <path d="M5 5.5v12M2.8 5.5h4.4M2.8 17.5h4.4M13 12h5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-                                    <path d="m16.5 9 3 3-3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                                </svg>
-                            </span>
-                            <div>
-                                <h2 id="pump-title">Bomba d'água</h2>
-                                <p>Acionamento principal</p>
-                            </div>
-                        </div>
-                        <span class="state-badge pump-badge" id="pump-badge"><span class="status-dot" aria-hidden="true"></span><span id="pump-badge-text">Ativa</span></span>
-                    </header>
-
-                    <div class="pump-content">
-                        <div class="pump-visual" id="pump-status" aria-hidden="true">
-                            <div class="pump-orbit pump-orbit-one"></div>
-                            <div class="pump-orbit pump-orbit-two"></div>
-                            <div class="pump-icon-circle">
-                                <svg viewBox="0 0 48 48" fill="none">
-                                    <path d="M24 8v16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
-                                    <path d="M14.2 13.8a14 14 0 1 0 19.6 0" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
-                                </svg>
-                            </div>
-                        </div>
-
-                        <div class="pump-state-copy" aria-live="polite">
-                            <span class="micro-label">ESTADO ATUAL</span>
-                            <h3 id="pump-text">Ligada</h3>
-                            <p id="pump-description">A bomba está em funcionamento.</p>
-                        </div>
-
-                        <button class="pump-toggle" id="pump-toggle" type="button" aria-pressed="true">
-                            <span class="toggle-icon" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" fill="none">
-                                    <path d="M12 3v9" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
-                                    <path d="M7 5.8a8 8 0 1 0 10 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
-                                </svg>
-                            </span>
-                            <span id="pump-toggle-label">Desligar bomba</span>
-                            <svg class="button-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                                <path d="M5 12h14m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                            </svg>
-                        </button>
-
-                        <p class="control-hint">
-                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                                <path d="M12 3 19 6v5.2c0 4.5-2.9 7.7-7 9.8-4.1-2.1-7-5.3-7-9.8V6l7-3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-                                <path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-                            </svg>
-                            Controle manual do dispositivo
-                        </p>
-                    </div>
-
-                    <footer class="widget-footer pump-footer">
-                        <div class="device-detail"><span class="micro-label">DISPOSITIVO</span><strong>Bomba principal</strong></div>
-                        <span class="device-type">Relé inteligente</span>
-                    </footer>
-                </article>
+            <section id="dashboard-state" class="state-card state-loading" aria-live="polite">
+                <span class="state-icon spinner" aria-hidden="true"></span>
+                <h2>Carregando dispositivos</h2>
+                <p>Buscando seus dispositivos na plataforma Tuya...</p>
             </section>
+
+            <section id="devices-grid" class="devices-grid" aria-label="Dispositivos Tuya" hidden></section>
 
             <footer class="page-footer">
                 <span>WATER MONITOR</span>
-                <span>MONITORAMENTO RESIDENCIAL</span>
+                <span>INTEGRAÇÃO TUYA CLOUD</span>
             </footer>
         </main>
     </div>
 
     <script>
-        // Valores demonstrativos. Substitua-os pelos dados recebidos do sensor/API.
-        const initialTankLevel = 75;
-        const tankCapacity = 1000;
+        (function () {
+            "use strict";
 
-        const tankWater = document.querySelector("#tank-water");
-        const tankPercentage = document.querySelector("#tank-percentage");
-        const levelValue = document.querySelector("#level-value");
-        const tankVolume = document.querySelector("#tank-volume");
-        const tankFree = document.querySelector("#tank-free");
-        const tankProgress = document.querySelector("#tank-progress");
-        const tankProgressbar = document.querySelector("#tank-progressbar");
-        const levelCondition = document.querySelector("#level-condition");
-        const tankStatusText = document.querySelector("#tank-status-text");
-        const tankFooter = document.querySelector(".tank-footer");
+            var DEVICES_URL = "/index/devices";
+            var COMMAND_URL = "/index/command";
 
-        function updateTankLevel(level) {
-            const safeLevel = Math.max(0, Math.min(100, Number(level) || 0));
-            const availableVolume = Math.round(tankCapacity * safeLevel / 100);
-            const freeVolume = tankCapacity - availableVolume;
+            var state = {
+                devices: [],
+                busyDevices: new Set(),
+                initialLoadDone: false,
+                requestInFlight: false
+            };
 
-            tankWater.style.height = `${safeLevel}%`;
-            tankPercentage.textContent = `${safeLevel}%`;
-            levelValue.textContent = safeLevel;
-            tankVolume.textContent = availableVolume.toLocaleString("pt-BR");
-            tankFree.textContent = `${freeVolume.toLocaleString("pt-BR")} L`;
-            tankProgress.style.width = `${safeLevel}%`;
-            tankProgressbar.setAttribute("aria-valuenow", safeLevel);
+            var elements = {
+                grid: document.getElementById("devices-grid"),
+                stateCard: document.getElementById("dashboard-state"),
+                refreshButton: document.getElementById("refresh-button"),
+                connection: document.getElementById("connection-status"),
+                connectionLabel: document.getElementById("connection-label"),
+                updateTitle: document.getElementById("update-title"),
+                updateDetail: document.getElementById("update-detail"),
+                toastContainer: document.getElementById("toast-container")
+            };
 
-            const condition = safeLevel < 20
-                ? { title: "Nível baixo", message: "Atenção: reservatório com pouco volume.", state: "is-warning" }
-                : safeLevel < 40
-                    ? { title: "Nível em atenção", message: "Considere acompanhar o abastecimento.", state: "is-warning" }
-                    : { title: "Dentro da faixa ideal", message: "Abastecimento em nível adequado", state: "" };
+            var CODE_LABELS = {
+                switch: "Ligar/Desligar",
+                switch_1: "Interruptor 1",
+                switch_2: "Interruptor 2",
+                switch_3: "Interruptor 3",
+                switch_led: "Luz",
+                bright_value: "Brilho",
+                bright_value_v2: "Brilho",
+                temp_value: "Temperatura da luz",
+                temp_value_v2: "Temperatura da luz",
+                colour_data: "Cor",
+                colour_data_v2: "Cor",
+                work_mode: "Modo de trabalho",
+                countdown_1: "Temporizador",
+                countdown_2: "Temporizador 2",
+                countdown_3: "Temporizador 3",
+                countdown_led: "Temporizador",
+                child_lock: "Trava infantil",
+                relay_status: "Estado do relé",
+                cur_power: "Potência atual",
+                cur_voltage: "Tensão atual",
+                cur_current: "Corrente atual",
+                add_ele: "Consumo de energia"
+            };
 
-            levelCondition.textContent = condition.title;
-            tankStatusText.textContent = condition.message;
-            tankFooter.classList.toggle("is-warning", condition.state === "is-warning");
-        }
+            function escapeHtml(value) {
+                return String(value == null ? "" : value)
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#39;");
+            }
 
-        updateTankLevel(initialTankLevel);
+            function humanizeCode(code) {
+                var key = String(code || "");
+                if (CODE_LABELS[key]) {
+                    return CODE_LABELS[key];
+                }
+                return key.replace(/[_-]+/g, " ").replace(/\b\w/g, function (c) {
+                    return c.toUpperCase();
+                });
+            }
 
-        const pumpToggle = document.querySelector("#pump-toggle");
-        const pumpWidget = document.querySelector(".pump-widget");
-        const pumpStatus = document.querySelector("#pump-status");
-        const pumpText = document.querySelector("#pump-text");
-        const pumpDescription = document.querySelector("#pump-description");
-        const pumpToggleLabel = document.querySelector("#pump-toggle-label");
-        const pumpBadge = document.querySelector("#pump-badge");
-        const pumpBadgeText = document.querySelector("#pump-badge-text");
+            function parseSpecValues(values) {
+                if (!values) {
+                    return {};
+                }
+                if (typeof values === "string") {
+                    try {
+                        var parsed = JSON.parse(values);
+                        return parsed && typeof parsed === "object" ? parsed : {};
+                    } catch (e) {
+                        return {};
+                    }
+                }
+                return typeof values === "object" ? values : {};
+            }
 
-        let pumpOn = true;
+            function statusToMap(statusList) {
+                var map = {};
+                if (!Array.isArray(statusList)) {
+                    return map;
+                }
+                statusList.forEach(function (item) {
+                    if (item && item.code !== undefined) {
+                        map[item.code] = item.value;
+                    }
+                });
+                return map;
+            }
 
-        function updatePumpState(isOn) {
-            pumpOn = isOn;
-            pumpToggle.setAttribute("aria-pressed", String(pumpOn));
-            pumpToggle.setAttribute("aria-label", pumpOn ? "Desligar bomba" : "Ligar bomba");
-            pumpWidget.classList.toggle("is-off", !pumpOn);
-            pumpStatus.classList.toggle("is-off", !pumpOn);
-            pumpBadge.classList.toggle("is-off", !pumpOn);
+            function isTruthy(value) {
+                return value === true || value === "true" || value === 1 || value === "1";
+            }
 
-            pumpText.textContent = pumpOn ? "Ligada" : "Desligada";
-            pumpDescription.textContent = pumpOn
-                ? "A bomba está em funcionamento."
-                : "A bomba está desligada no momento.";
-            pumpToggleLabel.textContent = pumpOn ? "Desligar bomba" : "Ligar bomba";
-            pumpBadgeText.textContent = pumpOn ? "Ativa" : "Inativa";
-        }
+            function isDeviceOnline(device) {
+                if (device.online === undefined && device.isOnline === undefined) {
+                    return true;
+                }
+                var raw = device.online !== undefined ? device.online : device.isOnline;
+                return raw === true || raw === "true" || raw === 1 || raw === "1";
+            }
 
-        pumpToggle.addEventListener("click", () => updatePumpState(!pumpOn));
+            function formatRawValue(value) {
+                if (value === null || value === undefined) {
+                    return "—";
+                }
+                if (typeof value === "boolean") {
+                    return value ? "Ligado" : "Desligado";
+                }
+                if (typeof value === "object") {
+                    try {
+                        return JSON.stringify(value);
+                    } catch (e) {
+                        return String(value);
+                    }
+                }
+                if (value === "true") {
+                    return "Ligado";
+                }
+                if (value === "false") {
+                    return "Desligado";
+                }
+                return String(value);
+            }
+
+            function getDeviceName(device) {
+                return device.customName || device.custom_name || device.name || "Dispositivo sem nome";
+            }
+
+            function normalizeType(type) {
+                return String(type || "").toLowerCase();
+            }
+
+            function getSpecFunctions(device) {
+                if (!device.specifications || !Array.isArray(device.specifications.functions)) {
+                    return [];
+                }
+                return device.specifications.functions.filter(function (fn) {
+                    return fn && fn.code;
+                });
+            }
+
+            function guessType(value) {
+                if (typeof value === "boolean" || value === "true" || value === "false") {
+                    return "boolean";
+                }
+                return "readonly";
+            }
+
+            function buildControls(device, statusMap) {
+                var functions = getSpecFunctions(device);
+                var seen = {};
+                var controls = [];
+
+                functions.forEach(function (fn) {
+                    var type = normalizeType(fn.type) || "readonly";
+                    seen[fn.code] = true;
+                    controls.push({
+                        code: fn.code,
+                        type: type,
+                        values: parseSpecValues(fn.values),
+                        value: statusMap[fn.code],
+                        controllable: ["boolean", "enum", "integer", "string"].indexOf(type) !== -1
+                    });
+                });
+
+                var statusList = Array.isArray(device.status) ? device.status : [];
+                statusList.forEach(function (item) {
+                    if (!item || !item.code || seen[item.code]) {
+                        return;
+                    }
+                    var guessed = functions.length === 0 ? guessType(item.value) : "readonly";
+                    controls.push({
+                        code: item.code,
+                        type: guessed,
+                        values: {},
+                        value: item.value,
+                        controllable: guessed === "boolean"
+                    });
+                });
+
+                controls.sort(function (a, b) {
+                    function score(item) {
+                        if (/^switch/i.test(item.code)) return 0;
+                        if (item.type === "boolean") return 1;
+                        if (item.type === "enum") return 2;
+                        if (item.type === "integer") return 3;
+                        if (item.type === "string") return 4;
+                        return 5;
+                    }
+                    return score(a) - score(b);
+                });
+
+                return controls;
+            }
+
+            function renderValueDisplay(item) {
+                if (item.type === "boolean") {
+                    return isTruthy(item.value) ? "Ligado" : "Desligado";
+                }
+                if (item.type === "integer") {
+                    if (item.value === null || item.value === undefined || item.value === "") {
+                        return "—";
+                    }
+                    var unit = item.values && item.values.unit ? " " + item.values.unit : "";
+                    return formatRawValue(item.value) + unit;
+                }
+                return formatRawValue(item.value);
+            }
+
+            function renderControl(control, online, busy) {
+                var code = String(control.code);
+                var disabled = !online || busy || !control.controllable;
+                var label = escapeHtml(humanizeCode(code));
+                var codeAttr = escapeHtml(code);
+                var valueText = escapeHtml(renderValueDisplay(control));
+                var infoHtml = '<div class="control-info">'
+                    + '<span class="control-label" title="' + codeAttr + '">' + label + '</span>'
+                    + '<span class="control-value">' + valueText + '</span>'
+                    + '</div>';
+
+                if (control.type === "boolean" && control.controllable) {
+                    var on = isTruthy(control.value);
+                    return '<div class="control-row">' + infoHtml
+                        + '<button type="button" class="switch-toggle' + (on ? ' is-on' : '') + '" role="switch"'
+                        + ' aria-checked="' + (on ? "true" : "false") + '"'
+                        + ' aria-label="' + label + '"'
+                        + ' data-command-kind="boolean" data-command-code="' + codeAttr + '"'
+                        + (disabled ? ' disabled' : '') + '>'
+                        + '<span class="switch-thumb"></span></button></div>';
+                }
+
+                if (control.type === "enum" && control.controllable) {
+                    var rawRange = control.values && control.values.range;
+                    var options = Array.isArray(rawRange) ? rawRange.slice() : [];
+                    var current = control.value === null || control.value === undefined ? "" : String(control.value);
+                    if (current !== "" && options.map(String).indexOf(current) === -1) {
+                        options.unshift(current);
+                    }
+                    if (options.length === 0) {
+                        return '<div class="control-row is-readonly">' + infoHtml + '<span class="readonly-tag">Leitura</span></div>';
+                    }
+                    var optionsHtml = options.map(function (opt) {
+                        var val = String(opt);
+                        return '<option value="' + escapeHtml(val) + '"' + (val === current ? ' selected' : '') + '>' + escapeHtml(val) + '</option>';
+                    }).join("");
+                    return '<div class="control-row">' + infoHtml
+                        + '<select class="control-select" data-command-kind="enum" data-command-code="' + codeAttr + '"'
+                        + (disabled ? ' disabled' : '') + '>' + optionsHtml + '</select></div>';
+                }
+
+                if ((control.type === "integer" || control.type === "string") && control.controllable) {
+                    var isNumeric = control.type === "integer";
+                    var values = control.values || {};
+                    var attrs = ' type="' + (isNumeric ? "number" : "text") + '" class="control-input' + (isNumeric ? " control-number" : "") + '"'
+                        + ' value="' + escapeHtml(control.value === null || control.value === undefined ? "" : control.value) + '"';
+                    if (isNumeric) {
+                        if (values.min !== undefined && values.min !== null) {
+                            attrs += ' min="' + escapeHtml(values.min) + '"';
+                        }
+                        if (values.max !== undefined && values.max !== null) {
+                            attrs += ' max="' + escapeHtml(values.max) + '"';
+                        }
+                        var step = values.step !== undefined && values.step !== null ? values.step : 1;
+                        attrs += ' step="' + escapeHtml(step) + '"';
+                    }
+                    if (disabled) {
+                        attrs += ' disabled';
+                    }
+                    attrs += ' data-input-code="' + codeAttr + '"';
+                    return '<div class="control-row">' + infoHtml
+                        + '<div class="numeric-control">'
+                        + '<input' + attrs + '>'
+                        + '<button type="button" class="apply-button" data-command-kind="' + (isNumeric ? "integer" : "string") + '"'
+                        + ' data-command-code="' + codeAttr + '"' + (disabled ? ' disabled' : '') + '>Aplicar</button>'
+                        + '</div></div>';
+                }
+
+                return '<div class="control-row is-readonly">' + infoHtml + '<span class="readonly-tag">Leitura</span></div>';
+            }
+
+            function getDeviceIcon(device) {
+                var category = String(device.category || "").toLowerCase();
+                var product = String(device.product_name || "").toLowerCase();
+                if (category === "dj" || category === "dd" || product.indexOf("light") !== -1 || product.indexOf("lamp") !== -1) {
+                    return '<svg viewBox="0 0 24 24" fill="none"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.7 10.7c.7.6 1.2 1.4 1.2 2.3h5c0-.9.5-1.7 1.2-2.3A6 6 0 0 0 12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+                }
+                return '<svg viewBox="0 0 24 24" fill="none"><path d="M9 3v4M15 3v4M8 7h8v3a4 4 0 0 1-4 4 4 4 0 0 1-4-4V7ZM12 14v3M8 20h8M10 17h4v3h-4v-3Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+            }
+
+            function renderDeviceCard(device) {
+                var id = String(device.id || "");
+                var online = isDeviceOnline(device);
+                var busy = state.busyDevices.has(id);
+                var statusMap = statusToMap(device.status);
+                var controls = buildControls(device, statusMap);
+                var name = getDeviceName(device);
+                var subtitle = device.product_name || device.category || "Dispositivo Tuya";
+                var controlsHtml = controls.length
+                    ? controls.map(function (control) {
+                        return renderControl(control, online, busy);
+                    }).join("")
+                    : '<p class="no-controls">Nenhum estado disponível para este dispositivo.</p>';
+
+                return '<article class="device-card' + (online ? "" : " is-offline") + (busy ? " is-busy" : "") + '" data-device-id="' + escapeHtml(id) + '">'
+                    + '<header class="device-header">'
+                    + '<div class="device-identity">'
+                    + '<span class="device-icon" aria-hidden="true">' + getDeviceIcon(device) + '</span>'
+                    + '<div class="device-title"><h2>' + escapeHtml(name) + '</h2><p>' + escapeHtml(subtitle) + '</p></div>'
+                    + '</div>'
+                    + '<span class="device-badge ' + (online ? "is-online" : "is-offline") + '"><span class="status-dot"></span>' + (online ? "Online" : "Offline") + '</span>'
+                    + '</header>'
+                    + '<div class="device-meta"><span class="device-id" title="ID do dispositivo">' + escapeHtml(id) + '</span>'
+                    + (busy ? '<span class="device-busy">Enviando comando...</span>' : '')
+                    + '</div>'
+                    + '<div class="device-controls">' + controlsHtml + '</div>'
+                    + '</article>';
+            }
+
+            function renderDevices() {
+                if (!state.devices.length) {
+                    showState({
+                        type: "empty",
+                        title: "Nenhum dispositivo encontrado",
+                        message: "Sua conta Tuya não possui dispositivos disponíveis para esta integração.",
+                        actionHtml: '<a class="state-link" href="/settings">Revisar configurações</a>'
+                    });
+                    return;
+                }
+                elements.stateCard.hidden = true;
+                elements.grid.hidden = false;
+                elements.grid.innerHTML = state.devices.map(renderDeviceCard).join("");
+            }
+
+            function showState(options) {
+                elements.grid.hidden = true;
+                elements.grid.innerHTML = "";
+                elements.stateCard.hidden = false;
+                elements.stateCard.className = "state-card state-" + (options.type || "info");
+
+                var icon = '<span class="state-icon" aria-hidden="true">!</span>';
+                if (options.type === "loading") {
+                    icon = '<span class="state-icon spinner" aria-hidden="true"></span>';
+                } else if (options.type === "success") {
+                    icon = '<span class="state-icon" aria-hidden="true">&#10003;</span>';
+                } else if (options.type === "empty") {
+                    icon = '<span class="state-icon" aria-hidden="true">&#9675;</span>';
+                }
+
+                elements.stateCard.innerHTML = icon
+                    + '<h2>' + escapeHtml(options.title || "") + '</h2>'
+                    + '<p>' + escapeHtml(options.message || "") + '</p>'
+                    + (options.actionHtml ? '<div class="state-actions">' + options.actionHtml + '</div>' : '');
+            }
+
+            function setConnection(mode, label) {
+                elements.connection.classList.remove("is-error", "is-warning");
+                if (mode === "error") {
+                    elements.connection.classList.add("is-error");
+                }
+                if (mode === "warning") {
+                    elements.connection.classList.add("is-warning");
+                }
+                elements.connectionLabel.textContent = label;
+            }
+
+            function setUpdateText(title, detail) {
+                elements.updateTitle.textContent = title;
+                elements.updateDetail.textContent = detail;
+            }
+
+            function formatTime(date) {
+                try {
+                    return date.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+                } catch (e) {
+                    return "";
+                }
+            }
+
+            function showToast(message, type) {
+                var toast = document.createElement("div");
+                toast.className = "toast toast-" + (type === "success" ? "success" : "error");
+                toast.setAttribute("role", "status");
+                toast.textContent = message;
+                elements.toastContainer.appendChild(toast);
+                window.setTimeout(function () {
+                    toast.classList.add("is-leaving");
+                    window.setTimeout(function () {
+                        if (toast.parentNode) {
+                            toast.parentNode.removeChild(toast);
+                        }
+                    }, 220);
+                }, 4200);
+            }
+
+            function fetchJson(url, options) {
+                var config = Object.assign({
+                    credentials: "same-origin",
+                    headers: { "Accept": "application/json" }
+                }, options || {});
+                config.headers = Object.assign({ "Accept": "application/json" }, (options && options.headers) || {});
+
+                return fetch(url, config).then(function (response) {
+                    return response.text().then(function (text) {
+                        var data;
+                        try {
+                            data = JSON.parse(text);
+                        } catch (e) {
+                            throw new Error("Resposta inválida do servidor.");
+                        }
+                        if (!response.ok) {
+                            throw new Error(data && data.message ? data.message : "Erro na requisição.");
+                        }
+                        return data;
+                    });
+                });
+            }
+
+            function loadDevices() {
+                if (state.requestInFlight) {
+                    return;
+                }
+
+                state.requestInFlight = true;
+                elements.refreshButton.disabled = true;
+                elements.refreshButton.classList.add("is-spinning");
+
+                if (!state.initialLoadDone || !state.devices.length) {
+                    showState({
+                        type: "loading",
+                        title: "Carregando dispositivos",
+                        message: "Buscando seus dispositivos na plataforma Tuya..."
+                    });
+                }
+                setUpdateText("Sincronizando...", "consultando a Tuya");
+
+                fetchJson(DEVICES_URL)
+                    .then(function (data) {
+                        if (data.configured === false) {
+                            state.devices = [];
+                            setConnection("warning", "Tuya não configurada");
+                            setUpdateText("Integração pendente", "configure suas credenciais");
+                            showState({
+                                type: "warning",
+                                title: "Integração Tuya não configurada",
+                                message: "Informe o TUYA_ACCESS_ID e o TUYA_ACCESS_SECRET nas configurações para começar a controlar seus dispositivos.",
+                                actionHtml: '<a class="state-link" href="/settings">Ir para configurações</a>'
+                            });
+                            return;
+                        }
+
+                        if (!data.success) {
+                            throw new Error(data.message || "Não foi possível carregar os dispositivos.");
+                        }
+
+                        state.devices = Array.isArray(data.devices) ? data.devices : [];
+                        state.initialLoadDone = true;
+                        setConnection("success", "Tuya conectada");
+                        var countLabel = state.devices.length === 1 ? "1 dispositivo" : state.devices.length + " dispositivos";
+                        setUpdateText(countLabel, "Atualizado às " + formatTime(new Date()));
+                        renderDevices();
+                    })
+                    .catch(function (error) {
+                        state.devices = [];
+                        setConnection("error", "Erro na Tuya");
+                        setUpdateText("Falha na sincronização", "verifique as configurações");
+                        showState({
+                            type: "error",
+                            title: "Não foi possível carregar os dispositivos",
+                            message: error && error.message ? error.message : "Erro inesperado ao consultar a Tuya.",
+                            actionHtml: '<button type="button" class="state-link" id="retry-button">Tentar novamente</button>'
+                                + '<a class="state-link state-link-secondary" href="/settings">Configurações</a>'
+                        });
+                        var retry = document.getElementById("retry-button");
+                        if (retry) {
+                            retry.addEventListener("click", loadDevices);
+                        }
+                    })
+                    .then(function () {
+                        state.requestInFlight = false;
+                        elements.refreshButton.disabled = false;
+                        elements.refreshButton.classList.remove("is-spinning");
+                    });
+            }
+
+            function sendCommand(deviceId, code, value) {
+                if (state.busyDevices.has(String(deviceId))) {
+                    return;
+                }
+
+                var device = state.devices.filter(function (d) {
+                    return String(d.id) === String(deviceId);
+                })[0];
+
+                if (!device) {
+                    return;
+                }
+
+                state.busyDevices.add(String(deviceId));
+                renderDevices();
+
+                fetchJson(COMMAND_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ device_id: deviceId, code: code, value: value })
+                })
+                    .then(function (data) {
+                        if (!data.success) {
+                            throw new Error(data.message || "Não foi possível enviar o comando.");
+                        }
+
+                        if (Array.isArray(data.status) && data.status.length > 0) {
+                            device.status = data.status;
+                        } else {
+                            if (!Array.isArray(device.status)) {
+                                device.status = [];
+                            }
+                            var updated = false;
+                            device.status.forEach(function (item) {
+                                if (item && item.code === code) {
+                                    item.value = value;
+                                    updated = true;
+                                }
+                            });
+                            if (!updated) {
+                                device.status.push({ code: code, value: value });
+                            }
+                        }
+
+                        showToast("Comando enviado com sucesso.", "success");
+                    })
+                    .catch(function (error) {
+                        showToast(error && error.message ? error.message : "Erro ao enviar comando.", "error");
+                    })
+                    .then(function () {
+                        state.busyDevices.delete(String(deviceId));
+                        renderDevices();
+                    });
+            }
+
+            elements.grid.addEventListener("click", function (event) {
+                var trigger = event.target.closest ? event.target.closest("[data-command-kind]") : null;
+                if (!trigger || trigger.tagName === "SELECT") {
+                    return;
+                }
+
+                var card = trigger.closest(".device-card");
+                if (!card) {
+                    return;
+                }
+
+                var deviceId = card.getAttribute("data-device-id");
+                var kind = trigger.getAttribute("data-command-kind");
+                var code = trigger.getAttribute("data-command-code");
+
+                if (kind === "boolean") {
+                    var isOn = trigger.getAttribute("aria-checked") === "true";
+                    sendCommand(deviceId, code, !isOn);
+                    return;
+                }
+
+                if (kind === "integer" || kind === "string") {
+                    var row = trigger.closest(".control-row");
+                    var input = row ? row.querySelector("[data-input-code]") : null;
+                    if (!input) {
+                        return;
+                    }
+                    var rawValue = input.value;
+
+                    if (kind === "integer") {
+                        if (String(rawValue).trim() === "") {
+                            showToast("Informe um valor numérico.", "error");
+                            return;
+                        }
+                        var numeric = Number(rawValue);
+                        if (!isFinite(numeric)) {
+                            showToast("Informe um valor numérico válido.", "error");
+                            return;
+                        }
+                        if (input.min !== "" && numeric < Number(input.min)) {
+                            showToast("O valor mínimo é " + input.min + ".", "error");
+                            return;
+                        }
+                        if (input.max !== "" && numeric > Number(input.max)) {
+                            showToast("O valor máximo é " + input.max + ".", "error");
+                            return;
+                        }
+                        sendCommand(deviceId, code, numeric);
+                    } else {
+                        sendCommand(deviceId, code, rawValue);
+                    }
+                }
+            });
+
+            elements.grid.addEventListener("change", function (event) {
+                var select = event.target.closest ? event.target.closest('select[data-command-kind="enum"]') : null;
+                if (!select) {
+                    return;
+                }
+                var card = select.closest(".device-card");
+                if (!card) {
+                    return;
+                }
+                sendCommand(card.getAttribute("data-device-id"), select.getAttribute("data-command-code"), select.value);
+            });
+
+            elements.grid.addEventListener("keydown", function (event) {
+                if (event.key !== "Enter") {
+                    return;
+                }
+                var input = event.target.closest ? event.target.closest("[data-input-code]") : null;
+                if (!input) {
+                    return;
+                }
+                event.preventDefault();
+                var row = input.closest(".control-row");
+                var button = row ? row.querySelector(".apply-button") : null;
+                if (button) {
+                    button.click();
+                }
+            });
+
+            elements.refreshButton.addEventListener("click", loadDevices);
+
+            loadDevices();
+        }());
     </script>
 </body>
 </html>

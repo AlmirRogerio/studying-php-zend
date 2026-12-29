@@ -1,0 +1,275 @@
+<?php
+    $devices = isset($this->devices) && is_array($this->devices) ? $this->devices : [];
+    $totalDevices = count($devices);
+    $visibleDevices = 0;
+
+    foreach ($devices as $deviceRow) {
+        if ((int) $deviceRow['is_visible'] === 1) {
+            $visibleDevices++;
+        }
+    }
+
+    $hasCredentials = !empty($this->hasCredentials);
+    $lastSyncedLabel = isset($this->lastSyncedLabel) ? (string) $this->lastSyncedLabel : '';
+?>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f4f7fb">
+    <title>Dispositivos | Configurações | Water Monitor</title>
+    <link rel="stylesheet" href="/css/settings.css">
+</head>
+<body>
+    <div class="app-shell">
+        <header class="topbar">
+            <a class="brand" href="/" aria-label="Water Monitor, início">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 32 32" fill="none">
+                        <path d="M16 4.5C13.2 9 7.5 14.1 7.5 20a8.5 8.5 0 0 0 17 0c0-5.9-5.7-11-8.5-15.5Z" fill="currentColor"/>
+                        <path d="M11.5 20.5c.4 2.4 2.1 3.8 4.5 4.2" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                </span>
+                <span class="brand-copy">
+                    <strong>water<span>monitor</span></strong>
+                    <small>HOME AUTOMATION</small>
+                </span>
+            </a>
+
+            <a class="back-link" href="/" aria-label="Voltar ao painel">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M19 12H5m7 7-7-7 7-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>Voltar ao painel</span>
+            </a>
+        </header>
+
+        <main class="settings-page">
+            <section class="page-heading">
+                <div>
+                    <span class="eyebrow">PREFERÊNCIAS DO SISTEMA</span>
+                    <h1>Configurações</h1>
+                    <p>Personalize os dispositivos exibidos no seu painel residencial.</p>
+                </div>
+            </section>
+
+            <?php if (!empty($this->flashMessages)): ?>
+                <div class="flash-list" role="status">
+                    <?php foreach ($this->flashMessages as $message): ?>
+                        <?php $type = isset($message['type']) && $message['type'] === 'success' ? 'success' : 'error'; ?>
+                        <div class="flash-message flash-<?= $type ?>">
+                            <?= $this->escape(isset($message['text']) ? $message['text'] : '') ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+
+            <div class="settings-layout">
+                <aside class="settings-sidebar" aria-label="Seções de configurações">
+                    <span class="sidebar-heading">GERENCIAMENTO</span>
+                    <a class="sidebar-link" href="/settings">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M8.5 12a3.5 3.5 0 0 1 3.5-3.5h2a3.5 3.5 0 0 1 0 7h-2M15.5 12a3.5 3.5 0 0 1-3.5 3.5h-2a3.5 3.5 0 0 1 0-7h2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                        </svg>
+                        Integrações
+                    </a>
+                    <a class="sidebar-link" href="/settings/devices" aria-current="page">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M9 3v4M15 3v4M8 7h8v3a4 4 0 0 1-4 4 4 4 0 0 1-4-4V7ZM12 14v3M8 20h8M10 17h4v3h-4v-3Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Dispositivos
+                    </a>
+                </aside>
+
+                <section class="settings-content" aria-labelledby="devices-title">
+                    <div class="section-heading">
+                        <div>
+                            <span class="eyebrow">PAINEL RESIDENCIAL</span>
+                            <h2 id="devices-title">Dispositivos</h2>
+                            <p>Defina nomes personalizados e escolha quais dispositivos aparecem na dashboard.</p>
+                        </div>
+                    </div>
+
+                    <?php if (!$hasCredentials): ?>
+                        <article class="integration-card">
+                            <div class="devices-empty">
+                                <span class="devices-empty-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none">
+                                        <path d="M9 3v4M15 3v4M8 7h8v3a4 4 0 0 1-4 4 4 4 0 0 1-4-4V7ZM12 14v3M8 20h8M10 17h4v3h-4v-3Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                </span>
+                                <h3>Integração Tuya não configurada</h3>
+                                <p>Cadastre as credenciais da Tuya antes de gerenciar os dispositivos.</p>
+                                <a class="state-action-link" href="/settings">Ir para integrações</a>
+                            </div>
+                        </article>
+                    <?php else: ?>
+                        <article class="devices-toolbar">
+                            <div class="devices-toolbar-info">
+                                <span class="integration-logo" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none">
+                                        <path d="M9 3v4M15 3v4M8 7h8v3a4 4 0 0 1-4 4 4 4 0 0 1-4-4V7ZM12 14v3M8 20h8M10 17h4v3h-4v-3Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                </span>
+                                <div>
+                                    <h3><?= $totalDevices ?> <?= $totalDevices === 1 ? 'dispositivo em cache' : 'dispositivos em cache' ?></h3>
+                                    <p>
+                                        <?= $visibleDevices ?> <?= $visibleDevices === 1 ? 'visível' : 'visíveis' ?> na dashboard
+                                        <?php if ($lastSyncedLabel !== ''): ?>
+                                            · Última sincronização em <?= $this->escape($lastSyncedLabel) ?>
+                                        <?php else: ?>
+                                            · Ainda não sincronizado
+                                        <?php endif; ?>
+                                    </p>
+                                </div>
+                            </div>
+
+                            <form class="sync-devices-form" action="/settings/devices" method="post">
+                                <input type="hidden" name="task" value="sync">
+                                <button class="sync-button" type="submit">
+                                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                        <path d="M20 11a8 8 0 1 0-2.3 6.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                                        <path d="M20 4.5V11h-6.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                    <span>Sincronizar dispositivos</span>
+                                </button>
+                            </form>
+                        </article>
+
+                        <?php if ($totalDevices === 0): ?>
+                            <article class="integration-card">
+                                <div class="devices-empty">
+                                    <span class="devices-empty-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none">
+                                            <path d="M12 3.5 20 7v5.6c0 5-3.2 8.5-8 10.4-4.8-1.9-8-5.4-8-10.4V7l8-3.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                                            <path d="M9 11.5h6M9 14.5h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                                        </svg>
+                                    </span>
+                                    <h3>Nenhum dispositivo em cache</h3>
+                                    <p>Clique em <strong>Sincronizar dispositivos</strong> para buscar os dispositivos vinculados à sua conta Tuya.</p>
+                                </div>
+                            </article>
+                        <?php else: ?>
+                            <form class="device-preferences-form" action="/settings/devices" method="post">
+                                <input type="hidden" name="task" value="save">
+
+                                <div class="device-config-list">
+                                    <?php foreach ($devices as $index => $device): ?>
+                                        <?php
+                                            $deviceId = (string) $device['device_id'];
+                                            $customName = isset($device['custom_name']) ? trim((string) $device['custom_name']) : '';
+                                            $originalName = isset($device['name']) && trim((string) $device['name']) !== ''
+                                                ? trim((string) $device['name'])
+                                                : $deviceId;
+                                            $isVisible = (int) $device['is_visible'] === 1;
+                                            $isOnline = (int) $device['online'] === 1;
+                                            $category = isset($device['category']) ? strtolower((string) $device['category']) : '';
+                                            $isLight = in_array($category, ['dj', 'dd'], true);
+                                            $metaParts = [];
+                                            if (!empty($device['product_name'])) {
+                                                $metaParts[] = $device['product_name'];
+                                            }
+                                            if (!empty($device['category'])) {
+                                                $metaParts[] = $device['category'];
+                                            }
+                                            $metaText = implode(' · ', $metaParts);
+                                        ?>
+                                        <article class="device-config-row" data-device-id="<?= $this->escape($deviceId) ?>">
+                                            <div class="device-config-identity">
+                                                <span class="device-config-icon<?= $isLight ? ' is-light' : '' ?>" aria-hidden="true">
+                                                    <?php if ($isLight): ?>
+                                                        <svg viewBox="0 0 24 24" fill="none">
+                                                            <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.7 10.7c.7.6 1.2 1.4 1.2 2.3h5c0-.9.5-1.7 1.2-2.3A6 6 0 0 0 12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                                                        </svg>
+                                                    <?php else: ?>
+                                                        <svg viewBox="0 0 24 24" fill="none">
+                                                            <path d="M9 3v4M15 3v4M8 7h8v3a4 4 0 0 1-4 4 4 4 0 0 1-4-4V7ZM12 14v3M8 20h8M10 17h4v3h-4v-3Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                                                        </svg>
+                                                    <?php endif; ?>
+                                                </span>
+                                                <div class="device-config-text">
+                                                    <div class="device-config-name-line">
+                                                        <h3><?= $this->escape($originalName) ?></h3>
+                                                        <span class="device-online-badge<?= $isOnline ? ' is-online' : ' is-offline' ?>">
+                                                            <span></span><?= $isOnline ? 'Online' : 'Offline' ?>
+                                                        </span>
+                                                    </div>
+                                                    <p class="device-config-id">
+                                                        <?= $this->escape($deviceId) ?><?= $metaText !== '' ? ' · ' . $this->escape($metaText) : '' ?>
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            <div class="device-config-field">
+                                                <label for="custom-name-<?= (int) $index ?>">Nome personalizado</label>
+                                                <input
+                                                    type="text"
+                                                    id="custom-name-<?= (int) $index ?>"
+                                                    name="custom_name[<?= $this->escape($deviceId) ?>]"
+                                                    value="<?= $this->escape($customName) ?>"
+                                                    placeholder="<?= $this->escape($originalName) ?>"
+                                                    maxlength="255"
+                                                    autocomplete="off"
+                                                >
+                                            </div>
+
+                                            <label class="visibility-switch">
+                                                <input type="checkbox" name="visible[<?= $this->escape($deviceId) ?>]" value="1" <?= $isVisible ? 'checked' : '' ?>>
+                                                <span class="visibility-track" aria-hidden="true">
+                                                    <span class="visibility-thumb"></span>
+                                                </span>
+                                                <span class="visibility-text">Exibir na dashboard</span>
+                                            </label>
+                                        </article>
+                                    <?php endforeach; ?>
+                                </div>
+
+                                <div class="form-actions">
+                                    <a class="cancel-button" href="/">Cancelar</a>
+                                    <button class="save-button" type="submit">
+                                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                            <path d="M5 4h12l3 3v13H4V4h1Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                                            <path d="M8 4v6h8V4M8 20v-6h8v6" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                                        </svg>
+                                        Salvar alterações
+                                    </button>
+                                </div>
+                            </form>
+                        <?php endif; ?>
+                    <?php endif; ?>
+
+                    <p class="settings-footnote">Os dispositivos em cache ficam vinculados à sua conta. Nomes personalizados são aplicados somente na dashboard.</p>
+                </section>
+            </div>
+
+            <footer class="page-footer">
+                <span>WATER MONITOR</span>
+                <span>CONFIGURAÇÕES DO SISTEMA</span>
+            </footer>
+        </main>
+    </div>
+
+    <script>
+        (function () {
+            const syncForm = document.querySelector(".sync-devices-form");
+
+            if (syncForm) {
+                syncForm.addEventListener("submit", function () {
+                    const button = syncForm.querySelector(".sync-button");
+                    if (!button) {
+                        return;
+                    }
+
+                    button.disabled = true;
+                    button.classList.add("is-loading");
+                    const label = button.querySelector("span");
+                    if (label) {
+                        label.textContent = "Sincronizando...";
+                    }
+                });
+            }
+        }());
+    </script>
+</body>
+</html>

@@ -29,7 +29,8 @@ class Application_Model_TuyaConfig
                 access_id = VALUES(access_id),
                 access_secret = VALUES(access_secret),
                 access_token = NULL,
-                token_expires_at = NULL"
+                token_expires_at = NULL,
+                devices_synced_at = NULL"
         );
         $stmt->bindValue(":user_id", (int) $userId, PDO::PARAM_INT);
         $stmt->bindParam(":access_id", $accessId);
@@ -58,6 +59,18 @@ class Application_Model_TuyaConfig
              WHERE user_id = :user_id"
         );
         $stmt->bindValue(":user_id", (int) $userId, PDO::PARAM_INT);
+        $stmt->execute();
+    }
+
+    public function markDevicesSynced($userId, $timestamp = null)
+    {
+        $stmt = $this->db->prepare(
+            "UPDATE tuya_settings
+             SET devices_synced_at = :synced_at
+             WHERE user_id = :user_id"
+        );
+        $stmt->bindValue(":user_id", (int) $userId, PDO::PARAM_INT);
+        $stmt->bindValue(":synced_at", $timestamp !== null ? $timestamp : date("Y-m-d H:i:s"));
         $stmt->execute();
     }
 }

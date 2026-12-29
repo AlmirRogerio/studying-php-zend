@@ -74,7 +74,7 @@
                 <p>Buscando seus dispositivos na plataforma Tuya...</p>
             </section>
 
-            <section id="devices-grid" class="devices-grid" aria-label="Dispositivos Tuya" hidden></section>
+            <section id="devices-grid" class="widgets" aria-label="Dispositivos Tuya" hidden></section>
 
             <footer class="page-footer">
                 <span>WATER MONITOR</span>
@@ -93,6 +93,9 @@
             var state = {
                 devices: [],
                 busyDevices: new Set(),
+                expandedDevices: new Set(),
+                timerEndsAt: {},
+                totalCached: 0,
                 initialLoadDone: false,
                 requestInFlight: false
             };
@@ -113,6 +116,7 @@
                 switch_1: "Interruptor 1",
                 switch_2: "Interruptor 2",
                 switch_3: "Interruptor 3",
+                switch_4: "Interruptor 4",
                 switch_led: "Luz",
                 bright_value: "Brilho",
                 bright_value_v2: "Brilho",
@@ -121,7 +125,8 @@
                 colour_data: "Cor",
                 colour_data_v2: "Cor",
                 work_mode: "Modo de trabalho",
-                countdown_1: "Temporizador",
+                countdown: "Temporizador",
+                countdown_1: "Temporizador 1",
                 countdown_2: "Temporizador 2",
                 countdown_3: "Temporizador 3",
                 countdown_led: "Temporizador",
@@ -131,6 +136,16 @@
                 cur_voltage: "Tensão atual",
                 cur_current: "Corrente atual",
                 add_ele: "Consumo de energia"
+            };
+
+            var ICONS = {
+                power: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 3v9" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M7 5.8a8 8 0 1 0 10 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
+                bulb: '<svg viewBox="0 0 24 24" fill="none"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.7 10.7c.7.6 1.2 1.4 1.2 2.3h5c0-.9.5-1.7 1.2-2.3A6 6 0 0 0 12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+                plug: '<svg viewBox="0 0 24 24" fill="none"><path d="M9 3v4M15 3v4M8 7h8v3a4 4 0 0 1-4 4 4 4 0 0 1-4-4V7ZM12 14v3M8 20h8M10 17h4v3h-4v-3Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+                sensor: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 3.2C9.8 6.7 5.5 10.6 5.5 15a6.5 6.5 0 0 0 13 0c0-4.4-4.3-8.3-6.5-11.8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.2 15.5c.2 1.4 1.1 2.3 2.6 2.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+                clock: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.7"/><path d="M12 7.5V12l3 1.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+                shield: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 3 19 6v5.2c0 4.5-2.9 7.7-7 9.8-4.1-2.1-7-5.3-7-9.8V6l7-3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+                arrow: '<svg class="button-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
             };
 
             function escapeHtml(value) {
@@ -150,6 +165,10 @@
                 return key.replace(/[_-]+/g, " ").replace(/\b\w/g, function (c) {
                     return c.toUpperCase();
                 });
+            }
+
+            function isTimerCode(code) {
+                return /^countdown($|_)/i.test(String(code || ""));
             }
 
             function parseSpecValues(values) {
@@ -261,13 +280,15 @@
                     if (!item || !item.code || seen[item.code]) {
                         return;
                     }
-                    var guessed = functions.length === 0 ? guessType(item.value) : "readonly";
+                    var guessed = isTimerCode(item.code)
+                        ? "integer"
+                        : (functions.length === 0 ? guessType(item.value) : "readonly");
                     controls.push({
                         code: item.code,
                         type: guessed,
                         values: {},
                         value: item.value,
-                        controllable: guessed === "boolean"
+                        controllable: guessed === "boolean" || isTimerCode(item.code)
                     });
                 });
 
@@ -284,6 +305,28 @@
                 });
 
                 return controls;
+            }
+
+            function findPrimaryControl(controls) {
+                var preferred = ["switch_led", "switch_1", "switch", "switch_2", "switch_3", "switch_4"];
+                var i;
+                var j;
+
+                for (i = 0; i < preferred.length; i++) {
+                    for (j = 0; j < controls.length; j++) {
+                        if (controls[j].code === preferred[i] && controls[j].type === "boolean" && controls[j].controllable) {
+                            return controls[j];
+                        }
+                    }
+                }
+
+                for (j = 0; j < controls.length; j++) {
+                    if (controls[j].type === "boolean" && controls[j].controllable) {
+                        return controls[j];
+                    }
+                }
+
+                return null;
             }
 
             function renderValueDisplay(item) {
@@ -371,14 +414,181 @@
                 return '<div class="control-row is-readonly">' + infoHtml + '<span class="readonly-tag">Leitura</span></div>';
             }
 
-            function getDeviceIcon(device) {
+            function getDeviceKind(device) {
                 var category = String(device.category || "").toLowerCase();
-                var product = String(device.product_name || "").toLowerCase();
+                var product = String(device.product_name || device.productName || "").toLowerCase();
+
                 if (category === "dj" || category === "dd" || product.indexOf("light") !== -1 || product.indexOf("lamp") !== -1) {
-                    return '<svg viewBox="0 0 24 24" fill="none"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.7 10.7c.7.6 1.2 1.4 1.2 2.3h5c0-.9.5-1.7 1.2-2.3A6 6 0 0 0 12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+                    return "light";
                 }
-                return '<svg viewBox="0 0 24 24" fill="none"><path d="M9 3v4M15 3v4M8 7h8v3a4 4 0 0 1-4 4 4 4 0 0 1-4-4V7ZM12 14v3M8 20h8M10 17h4v3h-4v-3Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+                if (category === "ws" || category === "wsd" || product.indexOf("sensor") !== -1) {
+                    return "sensor";
+                }
+                return "plug";
             }
+
+            function getDeviceIcon(device) {
+                var kind = getDeviceKind(device);
+                if (kind === "light") return ICONS.bulb;
+                if (kind === "sensor") return ICONS.sensor;
+                return ICONS.plug;
+            }
+
+            /* ---------- Temporizador ---------- */
+
+            function getTimerUnit(control) {
+                var values = control && control.values ? control.values : {};
+                var unit = values.unit ? String(values.unit).toLowerCase() : "s";
+                return unit.indexOf("min") === 0 ? "min" : "s";
+            }
+
+            function getTimerMaxMinutes(control, unit) {
+                var values = control && control.values ? control.values : {};
+                var rawMax = Number(values.max);
+                if (!isFinite(rawMax) || rawMax <= 0) {
+                    rawMax = unit === "min" ? 1440 : 86400;
+                }
+                return unit === "min"
+                    ? Math.max(1, Math.floor(rawMax))
+                    : Math.max(1, Math.floor(rawMax / 60));
+            }
+
+            function getDeviceTimerUnit(device, code) {
+                var functions = getSpecFunctions(device);
+                for (var i = 0; i < functions.length; i++) {
+                    if (String(functions[i].code) === String(code)) {
+                        return getTimerUnit({
+                            values: parseSpecValues(functions[i].values)
+                        });
+                    }
+                }
+                return "s";
+            }
+
+            function formatCountdown(seconds) {
+                var total = Math.max(0, Math.floor(Number(seconds) || 0));
+                var hours = Math.floor(total / 3600);
+                var minutes = Math.floor((total % 3600) / 60);
+                var secs = total % 60;
+
+                function pad(n) {
+                    return n < 10 ? "0" + n : String(n);
+                }
+
+                return hours > 0
+                    ? pad(hours) + ":" + pad(minutes) + ":" + pad(secs)
+                    : pad(minutes) + ":" + pad(secs);
+            }
+
+            function formatPreset(minutes) {
+                if (minutes >= 60 && minutes % 60 === 0) {
+                    return (minutes / 60) + " h";
+                }
+                return minutes + " min";
+            }
+
+            function getTimerRemaining(key) {
+                var end = state.timerEndsAt[key];
+                if (!end) {
+                    return 0;
+                }
+                return Math.max(0, Math.ceil((end - Date.now()) / 1000));
+            }
+
+            function getActiveTimerRemaining(deviceId) {
+                var prefix = String(deviceId) + ":";
+                var nearest = 0;
+
+                Object.keys(state.timerEndsAt).forEach(function (key) {
+                    if (key.indexOf(prefix) !== 0) {
+                        return;
+                    }
+
+                    var remaining = getTimerRemaining(key);
+
+                    if (remaining > 0 && (nearest === 0 || remaining < nearest)) {
+                        nearest = remaining;
+                    }
+                });
+
+                return nearest;
+            }
+
+            function rebuildTimersForDevice(device) {
+                var id = String(device.id || "");
+                var prefix = id + ":";
+                Object.keys(state.timerEndsAt).forEach(function (key) {
+                    if (key.indexOf(prefix) === 0) {
+                        delete state.timerEndsAt[key];
+                    }
+                });
+
+                var statusList = Array.isArray(device.status) ? device.status : [];
+                statusList.forEach(function (item) {
+                    if (!item || !isTimerCode(item.code)) {
+                        return;
+                    }
+                    var unit = getDeviceTimerUnit(device, item.code);
+                    var raw = Number(item.value);
+                    if (!isFinite(raw) || raw <= 0) {
+                        return;
+                    }
+                    var seconds = unit === "min" ? raw * 60 : raw;
+                    state.timerEndsAt[id + ":" + item.code] = Date.now() + seconds * 1000;
+                });
+            }
+
+            function rebuildAllTimers(devices) {
+                state.timerEndsAt = {};
+                devices.forEach(rebuildTimersForDevice);
+            }
+
+            function renderTimer(control, deviceId, online, busy) {
+                var code = String(control.code);
+                var unit = getTimerUnit(control);
+                var maxMinutes = getTimerMaxMinutes(control, unit);
+                var key = deviceId + ":" + code;
+                var remaining = getTimerRemaining(key);
+                var active = remaining > 0;
+                var disabled = !online || busy;
+                var label = escapeHtml(humanizeCode(code));
+                var presets = [15, 30, 60, 120].filter(function (minutes) {
+                    return minutes <= maxMinutes;
+                });
+                if (!presets.length) {
+                    presets = [maxMinutes];
+                }
+                var presetsHtml = presets.map(function (minutes) {
+                    return '<button type="button" class="timer-preset" data-timer-preset="' + minutes + '"'
+                        + (disabled ? ' disabled' : '') + '>' + escapeHtml(formatPreset(minutes)) + '</button>';
+                }).join("");
+                var disabledAttr = disabled ? ' disabled' : '';
+
+                return '<div class="timer-block' + (active ? ' is-active' : '') + '" data-timer-block'
+                    + ' data-timer-code="' + escapeHtml(code) + '"'
+                    + ' data-timer-unit="' + unit + '"'
+                    + ' data-timer-max="' + maxMinutes + '">'
+                    + '<div class="timer-head">'
+                    + '<span class="timer-title">' + ICONS.clock + label + '</span>'
+                    + '<span class="timer-display' + (active ? ' is-active' : '') + '" data-timer-key="' + escapeHtml(key) + '" data-timer-was-active="' + (active ? '1' : '0') + '">'
+                    + (active ? escapeHtml(formatCountdown(remaining)) : "Sem temporizador")
+                    + '</span>'
+                    + '</div>'
+                    + '<div class="timer-presets">' + presetsHtml + '</div>'
+                    + '<div class="timer-custom">'
+                    + '<div class="timer-input-wrap">'
+                    + '<input type="number" min="1" max="' + maxMinutes + '" step="1" placeholder="Minutos" inputmode="numeric"'
+                    + ' aria-label="Tempo em minutos para ' + label + '" data-timer-input' + disabledAttr + '>'
+                    + '<span class="timer-unit">min</span>'
+                    + '</div>'
+                    + '<button type="button" class="timer-start" data-timer-start' + disabledAttr + '>Iniciar</button>'
+                    + (active ? '<button type="button" class="timer-cancel" data-timer-cancel' + disabledAttr + '>Cancelar</button>' : '')
+                    + '</div>'
+                    + '<p class="timer-hint">Desliga automaticamente após o tempo definido.</p>'
+                    + '</div>';
+            }
+
+            /* ---------- Cards ---------- */
 
             function renderDeviceCard(device) {
                 var id = String(device.id || "");
@@ -386,36 +596,160 @@
                 var busy = state.busyDevices.has(id);
                 var statusMap = statusToMap(device.status);
                 var controls = buildControls(device, statusMap);
-                var name = getDeviceName(device);
-                var subtitle = device.product_name || device.category || "Dispositivo Tuya";
-                var controlsHtml = controls.length
-                    ? controls.map(function (control) {
-                        return renderControl(control, online, busy);
-                    }).join("")
-                    : '<p class="no-controls">Nenhum estado disponível para este dispositivo.</p>';
+                var primary = findPrimaryControl(controls);
+                var timers = controls.filter(function (control) {
+                    return isTimerCode(control.code);
+                });
+                var secondary = controls.filter(function (control) {
+                    return (!primary || control.code !== primary.code) && !isTimerCode(control.code);
+                });
 
-                return '<article class="device-card' + (online ? "" : " is-offline") + (busy ? " is-busy" : "") + '" data-device-id="' + escapeHtml(id) + '">'
-                    + '<header class="device-header">'
-                    + '<div class="device-identity">'
-                    + '<span class="device-icon" aria-hidden="true">' + getDeviceIcon(device) + '</span>'
-                    + '<div class="device-title"><h2>' + escapeHtml(name) + '</h2><p>' + escapeHtml(subtitle) + '</p></div>'
+                var name = getDeviceName(device);
+                var productName = device.product_name || device.productName || "";
+                var category = device.category || "";
+                var subtitle = productName || category || "Dispositivo Tuya";
+                var kind = getDeviceKind(device);
+                var primaryOn = primary ? isTruthy(statusMap[primary.code]) : false;
+
+                var stateClass = "";
+                if (!online) {
+                    stateClass = " is-offline is-off";
+                } else if (primary) {
+                    stateClass = primaryOn ? " is-on" : " is-off";
+                }
+
+                var iconClass = kind === "light" ? " light-icon" : (kind === "sensor" ? " sensor-icon" : " water-icon");
+                var badgeHtml = online
+                    ? '<span class="state-badge"><span class="status-dot"></span>Online</span>'
+                    : '<span class="state-badge"><span class="status-dot"></span>Offline</span>';
+
+                var heroTitle;
+                var heroDescription;
+                if (!online) {
+                    heroTitle = "Offline";
+                    heroDescription = "Dispositivo sem conexão no momento.";
+                } else if (primary) {
+                    heroTitle = primaryOn ? "Ligado" : "Desligado";
+                    heroDescription = primaryOn
+                        ? "O dispositivo está em funcionamento."
+                        : "O dispositivo está desligado.";
+                } else {
+                    heroTitle = "Online";
+                    heroDescription = "Dispositivo conectado à Tuya.";
+                }
+
+                var toggleHtml = "";
+                var statusSummary = online ? "Conectado à Tuya" : "Sem conexão";
+
+                if (primary) {
+                    var primaryLabel = escapeHtml(humanizeCode(primary.code));
+                    var toggleDisabled = (!online || busy) ? " disabled" : "";
+                    statusSummary = busy
+                        ? "Enviando comando..."
+                        : (online
+                            ? (primaryOn ? "Ligado e operando" : "Desligado no momento")
+                            : "Sem conexão");
+                    toggleHtml = '<button type="button" class="pump-toggle device-toggle" role="switch"'
+                        + ' aria-checked="' + (primaryOn ? "true" : "false") + '"'
+                        + ' aria-label="' + (primaryOn ? "Desligar " : "Ligar ") + primaryLabel + '"'
+                        + ' data-command-kind="boolean" data-command-code="' + escapeHtml(primary.code) + '"'
+                        + toggleDisabled + '>'
+                        + '<span class="toggle-icon" aria-hidden="true">' + ICONS.power + '</span>'
+                        + '<span>' + (primaryOn ? "Desligar dispositivo" : "Ligar dispositivo") + '</span>'
+                        + ICONS.arrow
+                        + '</button>'
+                        + '<p class="control-hint">' + ICONS.shield + 'Controle manual do dispositivo</p>';
+                }
+
+                if (busy && !primary) {
+                    statusSummary = "Enviando comando...";
+                }
+
+                var timersHtml = timers.map(function (control) {
+                    return renderTimer(control, id, online, busy);
+                }).join("");
+
+                var secondaryHtml = "";
+                if (secondary.length) {
+                    secondaryHtml = '<div class="widget-controls">'
+                        + '<span class="micro-label widget-controls-title">CONTROLES E STATUS</span>'
+                        + secondary.map(function (control) {
+                            return renderControl(control, online, busy);
+                        }).join("")
+                        + '</div>';
+                }
+
+                var hasExtra = timers.length > 0 || secondary.length > 0;
+                var expanded = state.expandedDevices.has(id);
+                var activeTimerRemaining = getActiveTimerRemaining(id);
+                var extraToggleHtml = "";
+                var extraPanelHtml = "";
+
+                if (hasExtra) {
+                    var timerIndicatorHtml = '<span class="expand-timer" data-device-timer-label="' + escapeHtml(id) + '"'
+                        + ' data-timer-was-active="' + (activeTimerRemaining > 0 ? "1" : "0") + '"'
+                        + (activeTimerRemaining > 0 ? '' : ' hidden') + '>'
+                        + (activeTimerRemaining > 0 ? escapeHtml("Temporizador · " + formatCountdown(activeTimerRemaining)) : '')
+                        + '</span>';
+
+                    extraToggleHtml = '<button type="button" class="expand-toggle" data-expand-device="' + escapeHtml(id) + '"'
+                        + ' aria-expanded="' + (expanded ? "true" : "false") + '"'
+                        + ' aria-controls="device-extra-' + escapeHtml(id) + '">'
+                        + '<span class="expand-label">' + (expanded ? "Menos opções" : "Mais opções") + '</span>'
+                        + timerIndicatorHtml
+                        + '<svg class="expand-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true">'
+                        + '<path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
+                        + '</svg>'
+                        + '</button>';
+
+                    extraPanelHtml = '<div class="widget-extra" id="device-extra-' + escapeHtml(id) + '"' + (expanded ? '' : ' hidden') + '>'
+                        + timersHtml
+                        + secondaryHtml
+                        + '</div>';
+                }
+
+                return '<article class="widget device-card device-widget' + stateClass + (busy ? " is-busy" : "") + (expanded ? " is-expanded" : "") + '" data-device-id="' + escapeHtml(id) + '">'
+                    + '<header class="widget-header">'
+                    + '<div class="widget-title-group">'
+                    + '<span class="widget-icon' + iconClass + '" aria-hidden="true">' + getDeviceIcon(device) + '</span>'
+                    + '<div><h2>' + escapeHtml(name) + '</h2><p>' + escapeHtml(subtitle) + '</p></div>'
                     + '</div>'
-                    + '<span class="device-badge ' + (online ? "is-online" : "is-offline") + '"><span class="status-dot"></span>' + (online ? "Online" : "Offline") + '</span>'
+                    + badgeHtml
                     + '</header>'
-                    + '<div class="device-meta"><span class="device-id" title="ID do dispositivo">' + escapeHtml(id) + '</span>'
-                    + (busy ? '<span class="device-busy">Enviando comando...</span>' : '')
+                    + '<div class="device-content">'
+                    + '<div class="device-hero">'
+                    + '<div class="pump-visual device-visual" aria-hidden="true">'
+                    + '<div class="pump-orbit pump-orbit-one"></div>'
+                    + '<div class="pump-orbit pump-orbit-two"></div>'
+                    + '<div class="pump-icon-circle device-icon-circle">' + (primary ? ICONS.power : getDeviceIcon(device)) + '</div>'
                     + '</div>'
-                    + '<div class="device-controls">' + controlsHtml + '</div>'
+                    + '<div class="pump-state-copy device-state-copy">'
+                    + '<span class="micro-label">ESTADO ATUAL</span>'
+                    + '<h3>' + escapeHtml(heroTitle) + '</h3>'
+                    + '<p>' + escapeHtml(heroDescription) + '</p>'
+                    + '</div>'
+                    + toggleHtml
+                    + '</div>'
+                    + extraToggleHtml
+                    + extraPanelHtml
+                    + '</div>'
+                    + '<footer class="widget-footer">'
+                    + '<div class="footer-status"><span class="status-dot"></span><span>' + escapeHtml(statusSummary) + '</span></div>'
+                    + '<span class="device-type" title="' + escapeHtml(id) + '">' + escapeHtml(subtitle) + '</span>'
+                    + '</footer>'
                     + '</article>';
             }
 
             function renderDevices() {
                 if (!state.devices.length) {
+                    var hasHidden = state.totalCached > 0;
                     showState({
                         type: "empty",
-                        title: "Nenhum dispositivo encontrado",
-                        message: "Sua conta Tuya não possui dispositivos disponíveis para esta integração.",
-                        actionHtml: '<a class="state-link" href="/settings">Revisar configurações</a>'
+                        title: hasHidden ? "Nenhum dispositivo visível" : "Nenhum dispositivo encontrado",
+                        message: hasHidden
+                            ? "Todos os dispositivos sincronizados estão ocultos na dashboard. Ative a visualização em Dispositivos."
+                            : "Sua conta Tuya não possui dispositivos disponíveis para esta integração.",
+                        actionHtml: '<a class="state-link" href="/settings/devices">Gerenciar dispositivos</a>'
                     });
                     return;
                 }
@@ -471,7 +805,8 @@
 
             function showToast(message, type) {
                 var toast = document.createElement("div");
-                toast.className = "toast toast-" + (type === "success" ? "success" : "error");
+                var normalizedType = type === "success" ? "success" : (type === "warning" ? "warning" : "error");
+                toast.className = "toast toast-" + normalizedType;
                 toast.setAttribute("role", "status");
                 toast.textContent = message;
                 elements.toastContainer.appendChild(toast);
@@ -508,7 +843,7 @@
                 });
             }
 
-            function loadDevices() {
+            function loadDevices(forceRefresh) {
                 if (state.requestInFlight) {
                     return;
                 }
@@ -526,10 +861,14 @@
                 }
                 setUpdateText("Sincronizando...", "consultando a Tuya");
 
-                fetchJson(DEVICES_URL)
+                var url = DEVICES_URL + (forceRefresh ? "?refresh=1" : "");
+
+                fetchJson(url)
                     .then(function (data) {
                         if (data.configured === false) {
                             state.devices = [];
+                            state.totalCached = 0;
+                            state.initialLoadDone = true;
                             setConnection("warning", "Tuya não configurada");
                             setUpdateText("Integração pendente", "configure suas credenciais");
                             showState({
@@ -546,14 +885,38 @@
                         }
 
                         state.devices = Array.isArray(data.devices) ? data.devices : [];
+                        state.totalCached = Number(data.total_cached) || state.devices.length;
                         state.initialLoadDone = true;
-                        setConnection("success", "Tuya conectada");
-                        var countLabel = state.devices.length === 1 ? "1 dispositivo" : state.devices.length + " dispositivos";
-                        setUpdateText(countLabel, "Atualizado às " + formatTime(new Date()));
+                        rebuildAllTimers(state.devices);
+
+                        if (data.warning) {
+                            setConnection("warning", "Dados em cache");
+                            showToast(data.warning, "warning");
+                        } else {
+                            setConnection("success", "Tuya conectada");
+                        }
+
+                        var countLabel;
+                        if (state.devices.length === 1) {
+                            countLabel = "1 dispositivo";
+                        } else if (state.devices.length === 0 && state.totalCached > 0) {
+                            countLabel = "Nenhum dispositivo visível";
+                        } else {
+                            countLabel = state.devices.length + " dispositivos";
+                        }
+
+                        var syncedDate = data.synced_at ? new Date(data.synced_at) : new Date();
+                        if (isNaN(syncedDate.getTime())) {
+                            syncedDate = new Date();
+                        }
+
+                        setUpdateText(countLabel, "Atualizado às " + formatTime(syncedDate));
                         renderDevices();
                     })
                     .catch(function (error) {
                         state.devices = [];
+                        state.totalCached = 0;
+                        rebuildAllTimers([]);
                         setConnection("error", "Erro na Tuya");
                         setUpdateText("Falha na sincronização", "verifique as configurações");
                         showState({
@@ -565,7 +928,9 @@
                         });
                         var retry = document.getElementById("retry-button");
                         if (retry) {
-                            retry.addEventListener("click", loadDevices);
+                            retry.addEventListener("click", function () {
+                                loadDevices(true);
+                            });
                         }
                     })
                     .then(function () {
@@ -619,6 +984,7 @@
                             }
                         }
 
+                        rebuildTimersForDevice(device);
                         showToast("Comando enviado com sucesso.", "success");
                     })
                     .catch(function (error) {
@@ -630,8 +996,161 @@
                     });
             }
 
+            function sendTimerMinutes(deviceId, block, minutes) {
+                var code = block.getAttribute("data-timer-code");
+                var unit = block.getAttribute("data-timer-unit") === "min" ? "min" : "s";
+                var maxMinutes = Math.max(1, parseInt(block.getAttribute("data-timer-max"), 10) || 1440);
+
+                if (!isFinite(minutes) || minutes < 1) {
+                    showToast("Informe um tempo válido em minutos.", "error");
+                    return;
+                }
+
+                minutes = Math.floor(minutes);
+
+                if (minutes > maxMinutes) {
+                    showToast("O tempo máximo é de " + maxMinutes + " minutos.", "error");
+                    return;
+                }
+
+                var deviceValue = unit === "min" ? minutes : minutes * 60;
+                sendCommand(deviceId, code, deviceValue);
+            }
+
+            function tickTimers() {
+                if (!state.devices.length) {
+                    return;
+                }
+
+                var shouldRender = false;
+                var nodes = document.querySelectorAll("[data-timer-key]");
+
+                nodes.forEach(function (node) {
+                    var key = node.getAttribute("data-timer-key");
+                    var remaining = getTimerRemaining(key);
+                    var wasActive = node.getAttribute("data-timer-was-active") === "1";
+                    var isActive = remaining > 0;
+
+                    node.textContent = isActive ? formatCountdown(remaining) : "Sem temporizador";
+                    node.classList.toggle("is-active", isActive);
+
+                    if (wasActive && !isActive) {
+                        shouldRender = true;
+                    }
+
+                    node.setAttribute("data-timer-was-active", isActive ? "1" : "0");
+                });
+
+                var indicators = document.querySelectorAll("[data-device-timer-label]");
+
+                indicators.forEach(function (node) {
+                    var deviceId = node.getAttribute("data-device-timer-label");
+                    var remaining = getActiveTimerRemaining(deviceId);
+                    var wasActive = node.getAttribute("data-timer-was-active") === "1";
+                    var isActive = remaining > 0;
+
+                    node.textContent = isActive ? "Temporizador · " + formatCountdown(remaining) : "";
+                    node.hidden = !isActive;
+
+                    if (wasActive && !isActive) {
+                        shouldRender = true;
+                    }
+
+                    node.setAttribute("data-timer-was-active", isActive ? "1" : "0");
+                });
+
+                if (shouldRender) {
+                    renderDevices();
+                }
+            }
+
             elements.grid.addEventListener("click", function (event) {
-                var trigger = event.target.closest ? event.target.closest("[data-command-kind]") : null;
+                var target = event.target;
+                if (!target || !target.closest) {
+                    return;
+                }
+
+                var expandToggle = target.closest("[data-expand-device]");
+                if (expandToggle) {
+                    var expandId = expandToggle.getAttribute("data-expand-device");
+                    var expandCard = expandToggle.closest(".device-card");
+                    var extraPanel = expandCard ? expandCard.querySelector(".widget-extra") : null;
+                    var wasExpanded = state.expandedDevices.has(expandId);
+
+                    if (wasExpanded) {
+                        state.expandedDevices.delete(expandId);
+                    } else {
+                        state.expandedDevices.add(expandId);
+                    }
+
+                    if (expandCard) {
+                        expandCard.classList.toggle("is-expanded", !wasExpanded);
+                    }
+                    if (extraPanel) {
+                        extraPanel.hidden = wasExpanded;
+                    }
+
+                    expandToggle.setAttribute("aria-expanded", wasExpanded ? "false" : "true");
+                    var expandLabel = expandToggle.querySelector(".expand-label");
+                    if (expandLabel) {
+                        expandLabel.textContent = wasExpanded ? "Mais opções" : "Menos opções";
+                    }
+                    return;
+                }
+
+                var preset = target.closest("[data-timer-preset]");
+                if (preset) {
+                    var timerBlock = preset.closest("[data-timer-block]");
+                    var timerCard = preset.closest(".device-card");
+                    if (!timerBlock || !timerCard) {
+                        return;
+                    }
+                    sendTimerMinutes(
+                        timerCard.getAttribute("data-device-id"),
+                        timerBlock,
+                        Number(preset.getAttribute("data-timer-preset"))
+                    );
+                    return;
+                }
+
+                var timerStart = target.closest("[data-timer-start]");
+                if (timerStart) {
+                    var startBlock = timerStart.closest("[data-timer-block]");
+                    var startCard = timerStart.closest(".device-card");
+                    var timerInput = startBlock ? startBlock.querySelector("[data-timer-input]") : null;
+                    if (!startBlock || !startCard || !timerInput) {
+                        return;
+                    }
+                    var rawMinutes = String(timerInput.value == null ? "" : timerInput.value).trim();
+                    if (rawMinutes === "") {
+                        showToast("Informe o tempo em minutos.", "error");
+                        return;
+                    }
+                    var minutesValue = Number(rawMinutes);
+                    if (!isFinite(minutesValue) || minutesValue < 1) {
+                        showToast("Informe um tempo válido em minutos.", "error");
+                        return;
+                    }
+                    sendTimerMinutes(startCard.getAttribute("data-device-id"), startBlock, Math.floor(minutesValue));
+                    return;
+                }
+
+                var timerCancel = target.closest("[data-timer-cancel]");
+                if (timerCancel) {
+                    var cancelBlock = timerCancel.closest("[data-timer-block]");
+                    var cancelCard = timerCancel.closest(".device-card");
+                    if (!cancelBlock || !cancelCard) {
+                        return;
+                    }
+                    sendCommand(
+                        cancelCard.getAttribute("data-device-id"),
+                        cancelBlock.getAttribute("data-timer-code"),
+                        0
+                    );
+                    return;
+                }
+
+                var trigger = target.closest("[data-command-kind]");
                 if (!trigger || trigger.tagName === "SELECT") {
                     return;
                 }
@@ -700,6 +1219,18 @@
                 if (event.key !== "Enter") {
                     return;
                 }
+
+                var timerInput = event.target.closest ? event.target.closest("[data-timer-input]") : null;
+                if (timerInput) {
+                    event.preventDefault();
+                    var block = timerInput.closest("[data-timer-block]");
+                    var startButton = block ? block.querySelector("[data-timer-start]") : null;
+                    if (startButton) {
+                        startButton.click();
+                    }
+                    return;
+                }
+
                 var input = event.target.closest ? event.target.closest("[data-input-code]") : null;
                 if (!input) {
                     return;
@@ -712,9 +1243,13 @@
                 }
             });
 
-            elements.refreshButton.addEventListener("click", loadDevices);
+            elements.refreshButton.addEventListener("click", function () {
+                loadDevices(true);
+            });
 
-            loadDevices();
+            window.setInterval(tickTimers, 1000);
+
+            loadDevices(false);
         }());
     </script>
 </body>

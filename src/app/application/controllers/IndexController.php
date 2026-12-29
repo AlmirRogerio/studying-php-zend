@@ -43,12 +43,52 @@ class IndexController extends Zend_Controller_Action
 
             $result['configured'] = true;
 
-            $tuya = new Application_Model_Tuya($configModel, $user['id']);
-            $devices = $tuya->getDevicesWithSpecifications();
+            $deviceModel = new Application_Model_TuyaDevice();
+            $syncedAt = !empty($config['devices_synced_at']) ? $config['devices_synced_at'] : null;
+            $forceRefresh = (string) $this->getRequest()->getParam('refresh', '') === '1';
+            $cacheExpired = $syncedAt === null
+                || (time() - strtotime($syncedAt)) >= Application_Model_TuyaDevice::CACHE_TTL;
 
+            $warning = null;
+
+            if ($forceRefresh || $cacheExpired) {
+                try {
+                    $tuya = new Application_Model_Tuya($configModel, $user['id']);
+                    $freshDevices = $tuya->getDevicesWithSpecifications();
+                    $deviceModel->syncDevices($user['id'], $freshDevices);
+                    $configModel->markDevicesSynced($user['id']);
+                    $syncedAt = date('Y-m-d H:i:s');
+                } catch (Exception $e) {
+                    $cachedRows = $deviceModel->getByUserId($user['id']);
+
+                    if (empty($cachedRows)) {
+                        throw $e;
+                    }
+
+                    $warning = 'Não foi possível atualizar os dispositivos na Tuya. Exibindo dados em cache: '
+                        . $e->getMessage();
+                }
+            }
+
+            $allRows = $deviceModel->getByUserId($user['id']);
+            $visibleRows = $deviceModel->getVisibleByUserId($user['id']);
+            $devices = [];
+
+            foreach ($visibleRows as $row) {
+                $devices[] = $deviceModel->formatForDashboard($row);
+            }
+
+            unset($result['message']);
             $result['success'] = true;
             $result['devices'] = $devices;
+            $result['total_cached'] = count($allRows);
+            $result['stale'] = $warning !== null;
+            $result['synced_at'] = $syncedAt ? date('c', strtotime($syncedAt)) : date('c');
             $result['updated_at'] = date('c');
+
+            if ($warning !== null) {
+                $result['warning'] = $warning;
+            }
         } catch (Application_Model_Tuya_Exception $e) {
             $result['configured'] = true;
             $result['message'] = $e->getMessage();
@@ -116,6 +156,11 @@ class IndexController extends Zend_Controller_Action
 
             try {
                 $result['status'] = $tuya->getDeviceStatus($deviceId);
+
+                if (is_array($result['status']) && !empty($result['status'])) {
+                    $deviceModel = new Application_Model_TuyaDevice();
+                    $deviceModel->updateDeviceStatus($user['id'], $deviceId, $result['status']);
+                }
             } catch (Exception $e) {
                 $result['status'] = null;
             }
